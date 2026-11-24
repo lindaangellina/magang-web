@@ -769,3 +769,41 @@ Daftarkan akun lewat `POST /auth/register` di dokumentasi API (`http://localhost
 1. **`GET /me/jurnal` di dokumen tidak berpagination, padahal frontend membutuhkan `meta`.** Gejala: tidak ada `meta` di respons, daftar tidak bisa dipaginasi. Yang salah: kode dan dokumen sama-sama kurang (endpoint belum mendukung). Perbaikan: `ListJurnalSayaQueryDto`, respons `JurnalListResponse`, `docs:export`, `api:types`. Commit: `feat: add pagination to my journal endpoint`.
 2. **Query tak dikenal diabaikan diam-diam (bukan 422).** Gejala: `?foo=1` tetap 200. Yang salah: asumsi/komentar saya, bukan kode. Perbaikan: dokumen, komentar, dan test dikoreksi.
 3. **Backend mati lewat proxy Vite menghasilkan 502 HTML (`BAD_RESPONSE`), bukan `NETWORK_ERROR`.** Dampak: klien memetakan keduanya ke pesan yang ramah; `NETWORK_ERROR` hanya muncul bila `fetch` sendiri gagal.
+
+## Minggu 20 Senin: React Router
+
+### Peta rute
+
+| URL | Halaman | Keterangan |
+|---|---|---|
+| `/login` | `HalamanLogin` | Form login. Jika sudah login, diarahkan ke `/jurnal` |
+| `/` | (redirect) | `Navigate replace` ke `/jurnal` |
+| `/jurnal?halaman=N` | `HalamanJurnal` | Daftar jurnal saya; nomor halaman ada di URL |
+| `/jurnal/:id` | `HalamanDetailJurnal` | Detail satu jurnal; `id` divalidasi, tidak valid menjadi 404 |
+| `/jurnal/:id/lampiran/:nomor` | `HalamanLampiran` | Kerangka: menampilkan kedua parameter (keduanya divalidasi) |
+| `/profil` | `HalamanProfil` | Kerangka |
+| `*` | `Halaman404` | Semua alamat lain |
+
+Semua halaman kecuali `/login` dan 404 dibungkus rute layout (`LayoutAplikasi`: header, menu `NavLink`, tombol Keluar, dan `Outlet`).
+
+### Keputusan desain
+
+- **URL adalah input dari luar.** `bacaBilanganPositif` (`src/utils/parameterUrl.ts`) hanya menerima bilangan bulat positif dengan batas yang sama seperti backend (`IdParamDto`: maks 2147483647, `page`: maks 1000000). `?halaman=abc`, `-5`, `2.5`, `0` menjadi halaman 1; `/jurnal/abc` menjadi 404 tanpa memanggil server.
+- **Nomor halaman ada di URL, bukan di state.** Reload, tombol Back, dan tautan yang dibagikan tetap benar. `?halaman=99` (melewati halaman terakhir) menampilkan pesan "Halaman 99 tidak ada" dengan tombol ke halaman 1, bukan "Belum ada jurnal".
+- **Id divalidasi sebelum hook dipanggil.** `HalamanDetailJurnal` memvalidasi, lalu merender `DetailJurnal` yang memanggil `useJurnal(id)`, karena hook tidak boleh dipanggil bersyarat.
+- **`NOT_FOUND` dan `FORBIDDEN` tidak punya tombol "Coba lagi"**, karena mengulang tidak mengubah hasilnya.
+- **Sementara:** status login masih di state `App` dan token hanya di memori, jadi reload mengembalikan ke `/login`. Pemeriksaan "belum login, arahkan ke /login" di `App.tsx` hanya mencegah halaman rusak; penjaga rute yang rapi dan pemulihan sesi dibuat Selasa sampai Kamis.
+
+### Jawaban Soal 5: `Navigate replace`
+
+`<Navigate to="/jurnal" replace />` pada `/` **mengganti** entri riwayat saat ini, sehingga `/` tidak tersimpan. Tanpa `replace`, `/` tetap ada di riwayat. Saat pengguna menekan Back dari `/jurnal`, ia kembali ke `/`, yang langsung mengarahkannya ke `/jurnal` lagi, sehingga ia terjebak dan tidak bisa mundur. Dengan `replace`, Back membawanya ke halaman sebelum `/`.
+
+### Jawaban Soal 7: `Link` vs elemen `a`
+
+Elemen `a` biasa membuat browser memuat ulang seluruh halaman, sehingga semua JavaScript dimulai dari awal. Token akses kita hanya disimpan di variabel memori (`client.ts`), jadi token itu hilang dan pengguna langsung dianggap belum login, lalu dikembalikan ke `/login`. State komponen ikut hilang. `Link` hanya mengganti tampilan lewat riwayat browser tanpa memuat ulang, sehingga token dan state tetap ada. Karena itu pada aplikasi yang menyimpan token di memori, pindah halaman internal harus selalu memakai `Link` atau `NavLink`.
+
+### Catatan eksperimen Soal 2
+
+Pada eksperimen ini, satu `NavLink` (Profil) kuganti sementara dengan elemen `<a href="/profil">`. Saat diklik, tab Network di DevTools mencatat 58 permintaan dengan total 5,3 MB: seluruh file aplikasi (komponen, CSS, dan modul lain) diunduh ulang karena browser memuat halaman dari awal. Akibatnya token akses yang hanya disimpan di memori ikut hilang, sehingga aku langsung dikembalikan ke halaman `/login` dan harus login lagi.
+
+Sebaliknya, saat mengklik `NavLink` ke halaman Jurnal, tidak ada permintaan dokumen baru. Hanya tampilannya yang berganti lewat riwayat browser, dan sesiku tetap ada. Eksperimen ini membuktikan bahwa pada aplikasi yang menyimpan token di memori, perpindahan halaman internal harus memakai `Link` atau `NavLink`. Elemen `<a>` baru boleh dipakai untuk tautan ke luar aplikasi. Perubahan sementara itu sudah dikembalikan ke `NavLink`.
