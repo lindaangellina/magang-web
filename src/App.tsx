@@ -1,49 +1,57 @@
 import { useState } from "react";
+import { Navigate, Route, Routes } from "react-router";
 import styles from "./App.module.css";
 import { setAccessToken } from "./api/client";
 import type { Peserta } from "./api/types";
-import FormLogin from "./components/auth/FormLogin";
-import JurnalSaya from "./components/jurnal/JurnalSaya";
-import Header from "./components/layout/Header";
-import Button from "./components/ui/Button";
+import LayoutAplikasi from "./components/layout/LayoutAplikasi";
+import Halaman404 from "./pages/Halaman404";
+import HalamanDetailJurnal from "./pages/HalamanDetailJurnal";
+import HalamanJurnal from "./pages/HalamanJurnal";
+import HalamanLampiran from "./pages/HalamanLampiran";
+import HalamanLogin from "./pages/HalamanLogin";
+import HalamanProfil from "./pages/HalamanProfil";
 
-// Satu-satunya state di tingkat aplikasi: siapa yang sedang login (null = belum login).
-// Semua data jurnal berasal dari server dan dimiliki hook useJurnalSaya, bukan App.
+// SEMENTARA: siapa yang login masih disimpan di state App dan tokennya hanya di memori.
+// Reload membuat sesi hilang (diperbaiki Selasa sampai Rabu), dan penjaga rute yang rapi dibuat Kamis.
+// Pemeriksaan "belum login, arahkan ke /login" di bawah hanya mencegah halaman rusak karena tidak ada token.
 export default function App() {
   const [peserta, setPeserta] = useState<Peserta | null>(null);
 
   function keluar() {
-    setAccessToken(null); // buang token dari memori
-    setPeserta(null); // JurnalSaya dilepas, jadi hook dan permintaannya ikut dibersihkan
-  }
-
-  if (peserta === null) {
-    return (
-      <div className={styles.halaman}>
-        <Header judul="Jurnal Magang" namaPeserta="Silakan login" />
-        <main className={styles.utama}>
-          <section aria-labelledby="judul-login">
-            <h2 id="judul-login" className={styles.judulDaftar}>
-              Login
-            </h2>
-            <FormLogin onBerhasil={setPeserta} />
-          </section>
-        </main>
-      </div>
-    );
+    setAccessToken(null);
+    setPeserta(null); // rute di bawah otomatis mengarahkan ke /login
   }
 
   return (
-    <div className={styles.halaman}>
-      <Header judul="Jurnal Magang" namaPeserta={peserta.nama} />
-      <main className={styles.utama}>
-        <div>
-          <Button variant="secondary" ukuran="sm" onClick={keluar}>
-            Keluar
-          </Button>
-        </div>
-        <JurnalSaya onSesiBerakhir={keluar} />
-      </main>
-    </div>
+    <Routes>
+      {/* Sudah login: buka /login langsung diarahkan ke daftar jurnal */}
+      <Route
+        path="/login"
+        element={peserta === null ? <HalamanLogin onBerhasil={setPeserta} /> : <Navigate to="/jurnal" replace />}
+      />
+
+      {/* Rute tanpa path = rute LAYOUT: membungkus rute-rute anaknya dengan header dan menu yang sama */}
+      <Route
+        element={
+          peserta === null ? <Navigate to="/login" replace /> : <LayoutAplikasi peserta={peserta} onKeluar={keluar} />
+        }
+      >
+        <Route index element={<Navigate to="/jurnal" replace />} />
+        <Route path="jurnal" element={<HalamanJurnal onSesiBerakhir={keluar} />} />
+        <Route path="jurnal/:id" element={<HalamanDetailJurnal />} />
+        <Route path="jurnal/:id/lampiran/:nomor" element={<HalamanLampiran />} />
+        <Route path="profil" element={<HalamanProfil />} />
+      </Route>
+
+      {/* Menangkap semua alamat yang tidak cocok */}
+      <Route
+        path="*"
+        element={
+          <div className={styles.halaman}>
+            <Halaman404 />
+          </div>
+        }
+      />
+    </Routes>
   );
 }

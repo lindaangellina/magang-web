@@ -10,6 +10,7 @@ interface DaftarJurnalProps {
   onHapus?: (id: number) => void;
   onReview?: (id: number, review: ReviewJurnal) => void;
   pesanKosong?: string; // teks saat tidak ada jurnal yang ditampilkan
+  denganTautan?: boolean; // judul tiap kartu menjadi tautan ke halaman detail
 }
 
 export default function DaftarJurnal({
@@ -18,6 +19,7 @@ export default function DaftarJurnal({
   onHapus,
   onReview,
   pesanKosong = "Belum ada jurnal.",
+  denganTautan,
 }: DaftarJurnalProps) {
   // Keadaan kosong ditangani di awal (early return)
   if (jurnal.length === 0) {
@@ -29,7 +31,7 @@ export default function DaftarJurnal({
       {jurnal.map((j) => (
         // key = id data (bukan indeks): state tiap kartu (detail, konfirmasi, panel) tidak tertukar saat daftar berubah
         <li key={j.id}>
-          <JurnalCard jurnal={j} variasi={variasi} onHapus={onHapus} onReview={onReview} />
+          <JurnalCard jurnal={j} variasi={variasi} onHapus={onHapus} onReview={onReview} denganTautan={denganTautan} />
         </li>
       ))}
     </ul>

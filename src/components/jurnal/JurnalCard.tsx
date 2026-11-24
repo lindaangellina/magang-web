@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { Link } from "react-router";
 import type { Jurnal } from "../../api/types";
 import type { ReviewJurnal } from "../../types/jurnal";
 import { cx } from "../../utils/cx";
@@ -14,9 +15,10 @@ interface JurnalCardProps {
   variasi?: "normal" | "padat"; // padat: hanya tanggal, status, dan kegiatan
   onHapus?: (id: number) => void; // opsional: tombol hanya muncul jika fungsinya diberikan
   onReview?: (id: number, review: ReviewJurnal) => void; // hanya diberikan saat mode mentor
+  denganTautan?: boolean; // judul kegiatan menjadi tautan ke /jurnal/:id (dimatikan di halaman detail itu sendiri)
 }
 
-export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onReview }: JurnalCardProps) {
+export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onReview, denganTautan = false }: JurnalCardProps) {
   // State LOKAL: hanya relevan untuk kartu ini, jadi tidak perlu diangkat ke App
   const [terbuka, setTerbuka] = useState(false); // detail (hambatan, lampiran)
   const [konfirmasiHapus, setKonfirmasiHapus] = useState(false); // konfirmasi hapus dua langkah
@@ -43,7 +45,9 @@ export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onRevi
         </time>
         <StatusBadge status={jurnal.statusReview} />
       </div>
-      <h3 className={styles.kegiatan}>{jurnal.kegiatan}</h3>
+      <h3 className={styles.kegiatan}>
+        {denganTautan ? <Link to={`/jurnal/${jurnal.id}`}>{jurnal.kegiatan}</Link> : jurnal.kegiatan}
+      </h3>
 
       {!padat && (
         <>

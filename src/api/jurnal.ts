@@ -20,3 +20,9 @@ export async function buatJurnal(data: JurnalBaru) {
   const body = await request<JurnalResponse>("POST", "/jurnal", { body: data });
   return body.data;
 }
+
+// GET /jurnal/{id}: detail satu jurnal. `signal` supaya hook bisa membatalkan permintaan.
+export async function ambilJurnal(id: number, signal?: AbortSignal) {
+  const body = await request<JurnalResponse>("GET", `/jurnal/${id}`, { signal });
+  return body.data;
+}

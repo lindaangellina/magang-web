@@ -596,7 +596,8 @@ export interface paths {
         };
         /**
          * Detail satu jurnal
-         * @description Endpoint ini saat ini **publik** (tanpa login), sesuai kode di `jurnal.routes.ts`.
+         * @description Wajib login. Hanya pemilik jurnal atau mentor yang boleh membaca; peserta lain mendapat 403.
+         *     Jurnal berisi kegiatan, hambatan, dan link commit, jadi tidak boleh terbuka untuk siapa pun.
          */
         get: {
             parameters: {
@@ -618,6 +619,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["JurnalResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Jurnal ini milik peserta lain */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "sukses": false,
+                         *       "error": {
+                         *         "kode": "FORBIDDEN",
+                         *         "pesan": "Kamu tidak berhak melihat jurnal ini"
+                         *       },
+                         *       "requestId": "b7a1c9e2-4f6d-4a9b-8d3e-1c2f5a7e9b10"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
                 /** @description Jurnal tidak ditemukan */
