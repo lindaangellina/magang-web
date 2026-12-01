@@ -1,16 +1,21 @@
-import { Navigate } from "react-router";
+import { Navigate, useLocation } from "react-router";
 import appStyles from "../App.module.css";
 import { ambilTujuan } from "../auth/tujuan";
 import { useAuth } from "../auth/useAuth";
 import FormLogin from "../components/auth/FormLogin";
 import Header from "../components/layout/Header";
+import HalamanMemeriksaSesi from "./HalamanMemeriksaSesi";
 
 export default function HalamanLogin() {
   const { auth } = useAuth();
+  const lokasi = useLocation();
 
-  // Sudah login? Langsung ke tujuan, jangan tampilkan form
+  // Belum tahu ada sesi atau tidak: jangan tampilkan form dulu (pengguna yang sudah login akan melihat form berkedip)
+  if (auth.status === "memeriksa") return <HalamanMemeriksaSesi />;
+
+  // Sudah login? Langsung ke tujuan semula (dari RutePrivat) atau /jurnal, jangan tampilkan form
   if (auth.status === "masuk") {
-    return <Navigate to={ambilTujuan()} replace />;
+    return <Navigate to={ambilTujuan(lokasi.state)} replace />;
   }
 
   return (

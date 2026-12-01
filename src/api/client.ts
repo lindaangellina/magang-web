@@ -1,7 +1,7 @@
 // src/api/client.ts
 // ATURAN: HANYA file ini yang boleh memanggil fetch. Komponen dan hook memakai fungsi di auth.ts dan jurnal.ts.
 import { BASE_URL } from "./konfigurasi";
-import { ApiError, bacaErrorBody } from "./errors";
+import { ApiError, adalahKode, bacaErrorBody } from "./errors";
 import type { RefreshResponse } from "./types";
 
 type Metode = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -16,19 +16,22 @@ interface OpsiRequest {
 // Access token HANYA di memori (hilang saat reload). Refresh token ada di cookie httpOnly: tidak pernah kita sentuh.
 let accessToken: string | null = null;
 
+// Penyegaran yang sedang berjalan (Promise-nya disimpan agar bisa dibagi): inti single-flight
+let sedangRefresh: Promise<string> | null = null;
+
 export function setAccessToken(token: string | null): void {
   accessToken = token;
 }
 
-// Kait ke AuthProvider: dipanggil klien saat penyegaran token gagal (sesi benar-benar berakhir).
-// Dipakai penuh pada penyegaran otomatis (Kamis); hari ini AuthProvider hanya mendaftarkannya.
+// Kait ke AuthProvider: dipanggil klien saat penyegaran token gagal 401 (sesi benar-benar berakhir).
+// Klien API tidak mengenal React, jadi ia memberi tahu lewat handler, bukan memanggil setState.
 let sesiBerakhirHandler: (() => void) | null = null;
 
 export function setSesiBerakhirHandler(handler: (() => void) | null): void {
   sesiBerakhirHandler = handler;
 }
 
-export function beritahuSesiBerakhir(): void {
+function beritahuSesiBerakhir(): void {
   sesiBerakhirHandler?.();
 }
 
@@ -45,7 +48,8 @@ function buatUrl(path: string, query?: Record<string, NilaiQuery>): string {
   return url.toString();
 }
 
-export async function request<T>(metode: Metode, path: string, opsi: OpsiRequest = {}): Promise<T> {
+// kirim = satu kali permintaan, apa adanya (isi request Minggu 19). Tidak tahu apa-apa soal penyegaran.
+async function kirim<T>(metode: Metode, path: string, opsi: OpsiRequest = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (opsi.body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken !== null) headers["Authorization"] = `Bearer ${accessToken}`;
@@ -97,10 +101,44 @@ export async function request<T>(metode: Metode, path: string, opsi: OpsiRequest
   return json as T;     // SATU-SATUNYA titik kepercayaan: kita menganggap bentuknya sesuai kontrak OpenAPI
 }
 
-// Tukar cookie refresh token (dikirim otomatis oleh browser) dengan access token baru, lalu simpan di memori.
-// Versi sederhana hari Rabu; Kamis ditambah antrean agar beberapa 401 serentak hanya memicu satu penyegaran.
-export async function refreshSekali(): Promise<string> {
-  const body = await request<RefreshResponse>("POST", "/auth/refresh");
-  setAccessToken(body.data.accessToken);
-  return body.data.accessToken;
+// Penyegaran yang dibagi bersama (single-flight): bila sudah ada yang berjalan, semua pemanggil menunggu hasil yang sama.
+export function refreshSekali(): Promise<string> {
+  if (sedangRefresh === null) {
+    sedangRefresh = (async () => {
+      try {
+        // Memakai kirim, BUKAN request: kalau memakai request, kegagalan penyegaran bisa memicu penyegaran lagi (lingkaran tak berujung).
+        const body = await kirim<RefreshResponse>("POST", "/auth/refresh");
+        accessToken = body.data.accessToken;
+        return body.data.accessToken;
+      } finally {
+        // finally: berhasil atau gagal, kosongkan agar penyegaran berikutnya (15 menit lagi) bisa berjalan; tanpa ini macet selamanya.
+        sedangRefresh = null;
+      }
+    })();
+  }
+  return sedangRefresh;
+}
+
+// request = kirim + SATU kali percobaan ulang setelah penyegaran. Inilah yang dipakai auth.ts dan jurnal.ts.
+export async function request<T>(metode: Metode, path: string, opsi: OpsiRequest = {}): Promise<T> {
+  try {
+    return await kirim<T>(metode, path, opsi);
+  } catch (err) {
+    // Hanya TOKEN_EXPIRED yang bisa diperbaiki dengan penyegaran; UNAUTHORIZED (token hilang, login salah) tidak akan berubah olehnya.
+    if (!adalahKode(err, "TOKEN_EXPIRED")) throw err;
+
+    try {
+      await refreshSekali();
+    } catch (errRefresh) {
+      // Hanya 401 yang berarti sesi berakhir; jaringan putus atau server mati BUKAN alasan untuk logout.
+      if (errRefresh instanceof ApiError && errRefresh.status === 401) {
+        accessToken = null;
+        beritahuSesiBerakhir();
+      }
+      throw errRefresh;
+    }
+
+    // Diulang tepat SATU kali: bila masih gagal, errornya diteruskan apa adanya (tidak ada lingkaran).
+    return kirim<T>(metode, path, opsi);
+  }
 }

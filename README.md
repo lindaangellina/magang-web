@@ -73,21 +73,21 @@ Hasil percobaan dan jawaban soal Senin sampai Kamis.
 
 Hasil `npm run build`:
 
-| File di `dist/` | Ukuran | Setelah gzip |
-|---|---|---|
-| `index.html` | 0.46 kB | 0.29 kB |
-| `assets/index-*.css` | 1.91 kB | 0.85 kB |
-| `assets/index-*.js` | 220.07 kB | 68.84 kB |
+| File di `dist/`      | Ukuran    | Setelah gzip |
+| -------------------- | --------- | ------------ |
+| `index.html`         | 0.46 kB   | 0.29 kB      |
+| `assets/index-*.css` | 1.91 kB   | 0.85 kB      |
+| `assets/index-*.js`  | 220.07 kB | 68.84 kB     |
 
 Dev server menyajikan kode apa adanya dengan HMR dan tanpa pemeriksaan tipe (port 5173). Build memeriksa tipe lebih dulu, menggabungkan dan memperkecil kode, dan hasilnya tidak punya HMR: perubahan di `App.tsx` baru terlihat di `npm run preview` (port 4173) setelah build ulang.
 
 ### Soal 6: tiga error JSX yang sengaja dibuat
 
-| Error | Pesan yang muncul | Perbaikan |
-|---|---|---|
-| Elemen bersebelahan tanpa pembungkus (menghapus `<>` dan `</>`) | Layar merah di browser dan terminal: `[PARSE_ERROR] Expected ',' or ')' but found 'Identifier'` | Kembalikan Fragment `<> ... </>` |
-| Objek di dalam `{}` (`<p>{siswa}</p>`) | Halaman kosong; konsol: `Uncaught Error: Objects are not valid as a React child (found: object with keys {nama, sekolah})` | Ambil propertinya: `{siswa.nama}` |
-| `class` bukan `className` | VS Code: `ts(2322) Property 'class' does not exist ... Did you mean 'className'?`; konsol: `Invalid DOM property 'class'. Did you mean 'className'?` (halaman tetap tampil) | Ganti menjadi `className` |
+| Error                                                           | Pesan yang muncul                                                                                                                                                           | Perbaikan                         |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Elemen bersebelahan tanpa pembungkus (menghapus `<>` dan `</>`) | Layar merah di browser dan terminal: `[PARSE_ERROR] Expected ',' or ')' but found 'Identifier'`                                                                             | Kembalikan Fragment `<> ... </>`  |
+| Objek di dalam `{}` (`<p>{siswa}</p>`)                          | Halaman kosong; konsol: `Uncaught Error: Objects are not valid as a React child (found: object with keys {nama, sekolah})`                                                  | Ambil propertinya: `{siswa.nama}` |
+| `class` bukan `className`                                       | VS Code: `ts(2322) Property 'class' does not exist ... Did you mean 'className'?`; konsol: `Invalid DOM property 'class'. Did you mean 'className'?` (halaman tetap tampil) | Ganti menjadi `className`         |
 
 ### Soal 8: jawaban
 
@@ -109,11 +109,11 @@ Data tiruan ditaruh di `src/data` supaya `App.tsx` tetap hanya berisi penyusunan
 
 ### Soal 2: tiga penolakan TypeScript
 
-| Kesalahan | Pesan yang muncul |
-|---|---|
-| `fase="1"` (string, harusnya number) | `Type 'string' is not assignable to type 'number'.` ts(2322). Detail: `The expected type comes from property 'fase' which is declared here on type 'IntrinsicAttributes & PesertaRingkasProps'` |
-| Prop tidak dikenal `umur={17}` | `Type '{ nama: string; sekolah: string; fase: number; umur: number; }' is not assignable to type 'IntrinsicAttributes & PesertaRingkasProps'.` ts(2322). Detail: `Property 'umur' does not exist on type 'IntrinsicAttributes & PesertaRingkasProps'.` |
-| Prop wajib `nama` tidak diberikan | `Property 'nama' is missing in type '{ sekolah: string; fase: number; }' but required in type 'PesertaRingkasProps'.` ts(2741) |
+| Kesalahan                            | Pesan yang muncul                                                                                                                                                                                                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fase="1"` (string, harusnya number) | `Type 'string' is not assignable to type 'number'.` ts(2322). Detail: `The expected type comes from property 'fase' which is declared here on type 'IntrinsicAttributes & PesertaRingkasProps'`                                                        |
+| Prop tidak dikenal `umur={17}`       | `Type '{ nama: string; sekolah: string; fase: number; umur: number; }' is not assignable to type 'IntrinsicAttributes & PesertaRingkasProps'.` ts(2322). Detail: `Property 'umur' does not exist on type 'IntrinsicAttributes & PesertaRingkasProps'.` |
+| Prop wajib `nama` tidak diberikan    | `Property 'nama' is missing in type '{ sekolah: string; fase: number; }' but required in type 'PesertaRingkasProps'.` ts(2741)                                                                                                                         |
 
 Ketiganya ditolak di editor, sebelum aplikasi dijalankan.
 
@@ -124,6 +124,7 @@ Ketiganya ditolak di editor, sebelum aplikasi dijalankan.
 `Omit<Peserta, "email">` mengambil semua field kecuali yang disebutkan. Saya pakai untuk `PesertaTanpaEmail`, karena komponen itu butuh hampir semua field dan hanya email yang tidak boleh ikut.
 
 Kapan memilih yang mana:
+
 - Pilih `Pick` kalau yang dibutuhkan hanya sedikit field.
 - Pilih `Omit` kalau yang dibutuhkan hampir semua field dan hanya perlu membuang satu atau dua.
 
@@ -244,11 +245,11 @@ CSS Modules membuat nama class otomatis unik per komponen, sehingga `.button` di
 
 ### Soal 5: callback onHapus
 
-| Keadaan | Hasil |
-|---|---|
-| Tanpa `onHapus` | Tombol Hapus tidak muncul |
-| Dengan `onHapus={(id) => console.log("hapus", id)}` | Klik Hapus: konsol menulis `hapus 2` |
-| Salah: `onClick={onHapus(jurnal.id)}` | TypeScript menolak: `Type 'void' is not assignable to type 'MouseEventHandler<HTMLButtonElement> \| undefined'. ts(2322)`. Di konsol, `hapus 2` muncul sendiri saat halaman dimuat tanpa klik (dua kali karena StrictMode) |
+| Keadaan                                             | Hasil                                                                                                                                                                                                                      |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tanpa `onHapus`                                     | Tombol Hapus tidak muncul                                                                                                                                                                                                  |
+| Dengan `onHapus={(id) => console.log("hapus", id)}` | Klik Hapus: konsol menulis `hapus 2`                                                                                                                                                                                       |
+| Salah: `onClick={onHapus(jurnal.id)}`               | TypeScript menolak: `Type 'void' is not assignable to type 'MouseEventHandler<HTMLButtonElement> \| undefined'. ts(2322)`. Di konsol, `hapus 2` muncul sendiri saat halaman dimuat tanpa klik (dua kali karena StrictMode) |
 
 Penjelasan: `onHapus(jurnal.id)` adalah pemanggilan fungsi, jadi dijalankan saat render dan yang diberikan ke `onClick` adalah hasilnya, bukan fungsinya. `() => onHapus(jurnal.id)` membungkusnya jadi fungsi yang baru dijalankan saat diklik.
 
@@ -258,11 +259,11 @@ Penjelasan: `onHapus(jurnal.id)` adalah pemanggilan fungsi, jadi dijalankan saat
 
 ### Soal 7: aksesibilitas dengan keyboard
 
-| No | Temuan | Perbaikan |
-|---|---|---|
-| 1 | Tombol yang `disabled` dilewati saat Tab, jadi pengguna keyboard tidak tahu tombol itu ada | Tombol nonaktif memang tidak bisa difokus oleh browser; saya beri teks penjelasan di galeri bahwa tombol yang pucat sedang nonaktif |
-| 2 | Kotak fokus di tombol berwarna kurang tegas, sehingga posisi fokus sulit diikuti | Menambah `.button:focus-visible { outline: 3px solid var(--warna-teks); outline-offset: 2px; }` di `Button.module.css` |
-| 3 | Tiga tautan "Tautan Belajar" membuka tab baru (`target="_blank"`) tanpa pemberitahuan | Menambahkan teks "(tab baru)" di setiap tautan |
+| No  | Temuan                                                                                     | Perbaikan                                                                                                                           |
+| --- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Tombol yang `disabled` dilewati saat Tab, jadi pengguna keyboard tidak tahu tombol itu ada | Tombol nonaktif memang tidak bisa difokus oleh browser; saya beri teks penjelasan di galeri bahwa tombol yang pucat sedang nonaktif |
+| 2   | Kotak fokus di tombol berwarna kurang tegas, sehingga posisi fokus sulit diikuti           | Menambah `.button:focus-visible { outline: 3px solid var(--warna-teks); outline-offset: 2px; }` di `Button.module.css`              |
+| 3   | Tiga tautan "Tautan Belajar" membuka tab baru (`target="_blank"`) tanpa pemberitahuan      | Menambahkan teks "(tab baru)" di setiap tautan                                                                                      |
 
 Catatan: tombol Hapus yang kelak muncul berkali-kali di daftar akan terdengar sama bagi pembaca layar; perbaikannya `aria-label` yang menyebut kegiatannya, dikerjakan saat daftar jurnal dipakai di halaman sungguhan.
 
@@ -278,10 +279,10 @@ Catatan: tombol Hapus yang kelak muncul berkali-kali di daftar akan terdengar sa
 
 ### Soal 4: snapshot
 
-| Fungsi | Hasil setelah satu klik | Penjelasan |
-|---|---|---|
-| `tambahTigaSalah` | 1 | Tiga kali `setJumlah(jumlah + 1)`, dan `jumlah` di render itu tetap 0, jadi ketiganya menjadwalkan nilai 1 |
-| `tambahTigaBenar` | 3 | `setJumlah((j) => j + 1)` memakai nilai terbaru dari antrean |
+| Fungsi            | Hasil setelah satu klik | Penjelasan                                                                                                 |
+| ----------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `tambahTigaSalah` | 1                       | Tiga kali `setJumlah(jumlah + 1)`, dan `jumlah` di render itu tetap 0, jadi ketiganya menjadwalkan nilai 1 |
+| `tambahTigaBenar` | 3                       | `setJumlah((j) => j + 1)` memakai nilai terbaru dari antrean                                               |
 
 `console.log(jumlah)` tepat setelah `setJumlah` menampilkan nilai lama (0) karena state adalah foto pada saat render. Setter hanya meminta React menggambar ulang dengan nilai baru, dan nilai itu baru terlihat di render berikutnya.
 
@@ -291,13 +292,13 @@ Catatan: tombol Hapus yang kelak muncul berkali-kali di daftar akan terdengar sa
 
 ### Soal 7: mengetik state
 
-| Pemanggilan | Tipe |
-|---|---|
-| `useState("")` | string (diinfer) |
-| `useState(false)` | boolean (diinfer) |
-| `useState<Jurnal[]>([])` | array objek |
-| `useState<Jurnal \| null>(null)` | objek atau null |
-| `useState<"semua" \| StatusReview>("semua")` | union literal |
+| Pemanggilan                                  | Tipe              |
+| -------------------------------------------- | ----------------- |
+| `useState("")`                               | string (diinfer)  |
+| `useState(false)`                            | boolean (diinfer) |
+| `useState<Jurnal[]>([])`                     | array objek       |
+| `useState<Jurnal \| null>(null)`             | objek atau null   |
+| `useState<"semua" \| StatusReview>("semua")` | union literal     |
 
 `useState([])` bermasalah karena TypeScript menginfer `never[]`: array yang tidak boleh berisi apa pun. Akibatnya `setDaftar(jurnalTiruan)` ditolak. Array kosong wajib diberi generic.
 
@@ -356,15 +357,15 @@ Data turun lewat props dari `App` ke `JurnalCard`. Peristiwa naik lewat callback
 
 `validasiFormJurnal` (di `src/utils/validasiJurnal.ts`) adalah fungsi murni: menerima nilai form dan mengembalikan objek error per kolom (`Partial<Record<keyof FormJurnalState, string>>`). Hasil ujinya:
 
-| Masukan | Hasil |
-|---|---|
-| Kegiatan 9 karakter | `Kegiatan minimal 10 karakter` |
-| Kegiatan 10 karakter | tidak ada error |
-| Kegiatan 2000 karakter | tidak ada error |
-| Kegiatan 2001 karakter | `Kegiatan maksimal 2000 karakter` |
-| Kegiatan hanya spasi | `Kegiatan minimal 10 karakter` (di-`trim` dulu) |
+| Masukan                    | Hasil                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| Kegiatan 9 karakter        | `Kegiatan minimal 10 karakter`                                                 |
+| Kegiatan 10 karakter       | tidak ada error                                                                |
+| Kegiatan 2000 karakter     | tidak ada error                                                                |
+| Kegiatan 2001 karakter     | `Kegiatan maksimal 2000 karakter`                                              |
+| Kegiatan hanya spasi       | `Kegiatan minimal 10 karakter` (di-`trim` dulu)                                |
 | Link `javascript:alert(1)` | `Link commit harus berupa URL yang valid` (protokol selain http/https ditolak) |
-| Link kosong | tidak ada error (kolom opsional) |
+| Link kosong                | tidak ada error (kolom opsional)                                               |
 
 ### Soal 2: FormJurnal
 
@@ -380,10 +381,10 @@ Pesan error sebuah kolom dihapus saat kolom itu mulai diedit (`setErrors` menimp
 
 ### Soal 5: jebakan form terkontrol
 
-| Kesalahan | Peringatan di konsol | Perbaikan |
-|---|---|---|
-| `<input value="tetap" />` tanpa `onChange` | `You provided a value prop to a form field without an onChange handler. This will render a read-only field. If the field should be mutable use defaultValue. Otherwise, set either onChange or readOnly.` | Tambah `onChange`, atau `readOnly`, atau pakai `defaultValue` |
-| State dimulai dari `undefined` lalu diisi saat mengetik | `A component is changing an uncontrolled input to be controlled. This is likely caused by the value changing from undefined to a defined value, which should not happen.` | Mulai state dari string kosong `""` |
+| Kesalahan                                               | Peringatan di konsol                                                                                                                                                                                      | Perbaikan                                                     |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `<input value="tetap" />` tanpa `onChange`              | `You provided a value prop to a form field without an onChange handler. This will render a read-only field. If the field should be mutable use defaultValue. Otherwise, set either onChange or readOnly.` | Tambah `onChange`, atau `readOnly`, atau pakai `defaultValue` |
+| State dimulai dari `undefined` lalu diisi saat mengetik | `A component is changing an uncontrolled input to be controlled. This is likely caused by the value changing from undefined to a defined value, which should not happen.`                                 | Mulai state dari string kosong `""`                           |
 
 ### Soal 6: keyboard
 
@@ -397,13 +398,13 @@ Jurnal dengan isi `<b>tebal</b>` dan `<img src=x onerror=alert(1)>` tampil persi
 
 `FormProfil` memakai pola yang sama dengan `FormJurnal`. Nama minimal 3 karakter, dan telepon opsional dengan pola `^08\d{8,12}$` (08 diikuti 8 sampai 12 digit). Fungsi `validasiFormProfil` murni, dan telepon yang kosong dikirim sebagai `null`.
 
-| Telepon | Hasil |
-|---|---|
-| `0812345678` (10 digit) | valid |
-| `08123456789012` (14 digit) | valid |
-| `081234567` (9 digit) | ditolak |
+| Telepon                      | Hasil   |
+| ---------------------------- | ------- |
+| `0812345678` (10 digit)      | valid   |
+| `08123456789012` (14 digit)  | valid   |
+| `081234567` (9 digit)        | ditolak |
 | `081234567890123` (15 digit) | ditolak |
-| `+62812345678` | ditolak |
+| `+62812345678`               | ditolak |
 
 ## Catatan Minggu 18 Kamis: data turunan, useEffect, dan custom hook
 
@@ -433,10 +434,10 @@ Efek dengan `console.log("pasang")` dan cleanup `console.log("lepas")` menampilk
 
 Saya merusak isi `jurnal-magang-v1` dengan dua cara:
 
-| Isi localStorage | Dengan type guard | Dengan `as` (guard dihapus) |
-|---|---|---|
-| Teks sembarang, bukan JSON | Aplikasi jalan dengan data awal (`JSON.parse` gagal dan ditangkap `catch`) | Sama, karena `JSON.parse` ada di dalam `try` |
-| `{"a":1}` (JSON valid, bentuk salah) | Aplikasi jalan dengan data awal | Crash: `TypeError: jurnal.filter is not a function`, halaman kosong |
+| Isi localStorage                     | Dengan type guard                                                          | Dengan `as` (guard dihapus)                                         |
+| ------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Teks sembarang, bukan JSON           | Aplikasi jalan dengan data awal (`JSON.parse` gagal dan ditangkap `catch`) | Sama, karena `JSON.parse` ada di dalam `try`                        |
+| `{"a":1}` (JSON valid, bentuk salah) | Aplikasi jalan dengan data awal                                            | Crash: `TypeError: jurnal.filter is not a function`, halaman kosong |
 
 `as` hanya mengaku bahwa tipenya benar tanpa memeriksa. Data dari localStorage adalah input tidak tepercaya: pengguna bisa mengeditnya, atau isinya dari versi aplikasi yang lama. Interface TypeScript lenyap saat program berjalan (type erasure), jadi bentuk data harus diperiksa saat runtime. Guard saya juga memeriksa `pesertaId`, karena `App` memakainya untuk memfilter.
 
@@ -446,28 +447,31 @@ Saya merusak isi `jurnal-magang-v1` dengan dua cara:
 
 ### Soal 9: efek, event handler, atau data turunan
 
-| Kasus | Jenis | Alasan |
-|---|---|---|
-| a. Menghitung jumlah jurnal belum direview | Data turunan | Bisa dihitung dari `jurnal` saat render, tidak perlu state |
-| b. Mengosongkan form setelah berhasil disimpan | Event handler | Terjadi karena pengguna menekan Simpan, jadi `setNilai(NILAI_AWAL)` ditaruh di handler submit |
-| c. Menyimpan jurnal ke localStorage setiap berubah | Efek | Menyinkronkan state dengan sistem di luar React (penyimpanan browser) |
-| d. Mengatur judul tab sesuai jumlah jurnal | Efek | `document.title` ada di luar React |
-| e. Menampilkan pesan "Berhasil disimpan" setelah Simpan | Event handler | Respons langsung terhadap aksi pengguna |
-| f. Mengurutkan daftar dari terbaru | Data turunan | Hasil hitungan dari data yang ada, dilakukan pada salinan saat render |
-
+| Kasus                                                   | Jenis         | Alasan                                                                                        |
+| ------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------- |
+| a. Menghitung jumlah jurnal belum direview              | Data turunan  | Bisa dihitung dari `jurnal` saat render, tidak perlu state                                    |
+| b. Mengosongkan form setelah berhasil disimpan          | Event handler | Terjadi karena pengguna menekan Simpan, jadi `setNilai(NILAI_AWAL)` ditaruh di handler submit |
+| c. Menyimpan jurnal ke localStorage setiap berubah      | Efek          | Menyinkronkan state dengan sistem di luar React (penyimpanan browser)                         |
+| d. Mengatur judul tab sesuai jumlah jurnal              | Efek          | `document.title` ada di luar React                                                            |
+| e. Menampilkan pesan "Berhasil disimpan" setelah Simpan | Event handler | Respons langsung terhadap aksi pengguna                                                       |
+| f. Mengurutkan daftar dari terbaru                      | Data turunan  | Hasil hitungan dari data yang ada, dilakukan pada salinan saat render                         |
 
 ## Catatan Minggu 18 Jumat: mini project dan "Coba Rusakkan Formulirku"
 
 ### Cara kerja review mentor
+
 `PanelReview` memegang isi catatan sebagai state lokal, memanggil `validasiReview(status, catatan)`, lalu memberi kabar ke atas lewat `onSimpan`. `App.reviewJurnal` mengganti status dan catatan dalam satu `map` dengan objek baru (spread). Catatan kosong disimpan `null`.
 
 ### Pertanyaan laporan #12: localStorage berisi `{"a":1}`
+
 Aplikasi tetap berjalan dan menampilkan data awal. `JSON.parse` berhasil (itu JSON valid), tetapi hasilnya bertipe `unknown`, lalu `adalahDaftarJurnal` memeriksa bahwa nilainya array dan setiap isinya punya bentuk `Jurnal`. `{"a":1}` bukan array, jadi guard mengembalikan `false` dan hook memakai nilai awal. Tanpa guard, nilai itu langsung dipakai sebagai daftar dan `jurnal.filter` akan crash ("jurnal.filter is not a function"). Crash itu sudah pernah kualami di latihan Kamis.
 
 ### Pertanyaan laporan #6: `<script>alert(1)</script>` diterima
+
 Input itu tidak berbahaya karena React meng-escape semua nilai yang ditulis di `{}`: teks tersebut ditampilkan sebagai karakter biasa, bukan dijalankan sebagai HTML. Lapisan yang bertanggung jawab atas perlindungan XSS adalah lapisan **output/render** (React yang mengubah `<` menjadi teks), bukan validasi input. Jadi input itu sah diterima, dan validasi klien tidak dipakai sebagai pertahanan XSS. Bahayanya baru muncul jika memakai `dangerouslySetInnerHTML` atau menaruh URL tak tepercaya di `href` (karena itu link divalidasi hanya http/https, menolak `javascript:`). Server tetap wajib memvalidasi dan meng-encode saat output di konteks lain.
 
 ### Hasil sesi "Coba Rusakkan Formulirku"
+
 Tabel 12 input untuk repo teman dan hasil perbaikan Issue masuk ditulis di bagian ini setelah sesinya dijalankan.
 
 ## Catatan Minggu 19 Senin: menyambungkan frontend dan backend
@@ -475,75 +479,90 @@ Tabel 12 input untuk repo teman dan hasil perbaikan Issue masuk ditulis di bagia
 Frontend (`magang-web`, `localhost:5173`) dan backend (`api-magang`, `localhost:3000`) berjalan bersamaan di dua terminal. Backend memakai prefix `/api/v1`, jadi health check ada di `/api/v1/health`.
 
 ### Soal 2: eksperimen CORS
+
 Origin adalah gabungan skema, host, dan port, sehingga `http://localhost:5173` dan `http://localhost:3000` adalah dua origin berbeda. Browser menerapkan same-origin policy: skrip dari satu origin tidak boleh membaca respons origin lain kecuali server tujuan mengizinkannya lewat header `Access-Control-Allow-Origin`. Konfigurasinya ada di **server** (di `api-magang`: `CORS_ORIGINS` yang dibaca middleware `cors`), tetapi yang menegakkannya adalah **browser**. `curl` dan Swagger tidak terkena karena mereka bukan skrip dari origin lain yang dijaga browser. Saat `http://localhost:5173` tidak ada di `CORS_ORIGINS`, permintaan sampai ke server tetapi browser menolak memberikan responsnya ke kode React, dan Console hanya menulis pesan error CORS yang singkat (detail ada di tab Network).
 
-Hasil percobaanku: dengan `CORS_ORIGINS` sengaja kuubah ke `http://localhost:9999`, pemanggilan langsung ke `http://localhost:3000/api/v1/health` gagal. Pesan di Console: *"Access to fetch at 'http://localhost:3000/api/v1/health' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource."* Di tab Network server tetap menjawab **200 OK**, tetapi respons tidak membawa `Access-Control-Allow-Origin` sehingga browser menolak memberikannya ke kode React. Setelah `CORS_ORIGINS=http://localhost:5173` dikembalikan dan backend di-restart, respons membawa `Access-Control-Allow-Origin: http://localhost:5173` dan panggilan berhasil.
+Hasil percobaanku: dengan `CORS_ORIGINS` sengaja kuubah ke `http://localhost:9999`, pemanggilan langsung ke `http://localhost:3000/api/v1/health` gagal. Pesan di Console: _"Access to fetch at 'http://localhost:3000/api/v1/health' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource."_ Di tab Network server tetap menjawab **200 OK**, tetapi respons tidak membawa `Access-Control-Allow-Origin` sehingga browser menolak memberikannya ke kode React. Setelah `CORS_ORIGINS=http://localhost:5173` dikembalikan dan backend di-restart, respons membawa `Access-Control-Allow-Origin: http://localhost:5173` dan panggilan berhasil.
 
 ### Soal 3: preflight
+
 Permintaan lintas origin yang membawa header `Authorization` didahului permintaan `OPTIONS` (preflight). Browser menanyakan "bolehkah?" lewat `Access-Control-Request-Method` dan `Access-Control-Request-Headers: authorization`; server menjawab dengan `Access-Control-Allow-Origin`, `Access-Control-Allow-Headers`, dan `Access-Control-Allow-Credentials`. Jawaban itu dibuat middleware `cors` di Express, jadi satu panggilan tampak sebagai dua permintaan di tab Network.
 
 Hasil percobaanku (permintaan `OPTIONS` ke `/api/v1/me`, status 204 No Content):
 
-| Browser bertanya | Server menjawab |
-|---|---|
-| `Origin: http://localhost:5173` | `Access-Control-Allow-Origin: http://localhost:5173` |
-| `Access-Control-Request-Method: GET` | `Access-Control-Allow-Methods: GET,HEAD,PUT,PATCH,POST,DELETE` |
-| `Access-Control-Request-Headers: authorization` | `Access-Control-Allow-Headers: authorization` |
-| | `Access-Control-Allow-Credentials: true` |
+| Browser bertanya                                | Server menjawab                                                |
+| ----------------------------------------------- | -------------------------------------------------------------- |
+| `Origin: http://localhost:5173`                 | `Access-Control-Allow-Origin: http://localhost:5173`           |
+| `Access-Control-Request-Method: GET`            | `Access-Control-Allow-Methods: GET,HEAD,PUT,PATCH,POST,DELETE` |
+| `Access-Control-Request-Headers: authorization` | `Access-Control-Allow-Headers: authorization`                  |
+|                                                 | `Access-Control-Allow-Credentials: true`                       |
 
 Setelah preflight lolos, barulah permintaan `GET /me` yang asli dikirim (dijawab 401 karena token palsu). Di tab Network keduanya tampil sebagai dua baris `me`.
 
 ### Soal 4: proxy Vite
+
 `vite.config.ts` meneruskan semua permintaan `/api` ke `http://localhost:3000`. `CekServer` memanggil alamat relatif `/api/v1/health` dan berhasil tanpa `CORS_ORIGINS`, karena browser hanya melihat satu origin. Dokumentasi juga terbuka di `http://localhost:5173/api/docs/`.
 
 ### Soal 5: variabel environment
+
 Alamat dasar dibaca di `src/api/konfigurasi.ts` dengan `import.meta.env.VITE_API_URL || "/api/v1"`. Tiga keadaan:
+
 - variabel tidak ada: memakai `/api/v1`
 - berisi alamat penuh: memakai alamat itu
 - berisi string kosong: tetap memakai `/api/v1` karena `||` menganggap `""` sebagai "tidak ada", sedangkan `??` akan memakai `""` dan merusak semua alamat
 
 Hasil percobaanku (dicetak dengan `console.log("BASE_URL:", BASE_URL)`, dan dev server di-restart tiap kali `.env` berubah):
 
-| Isi `.env` | `BASE_URL` yang terbaca |
-|---|---|
-| variabel tidak ada (file kosong) | `/api/v1` |
+| Isi `.env`                                  | `BASE_URL` yang terbaca        |
+| ------------------------------------------- | ------------------------------ |
+| variabel tidak ada (file kosong)            | `/api/v1`                      |
 | `VITE_API_URL=http://localhost:3000/api/v1` | `http://localhost:3000/api/v1` |
-| `VITE_API_URL=` (kosong) | `/api/v1` |
+| `VITE_API_URL=` (kosong)                    | `/api/v1`                      |
 
 Rahasia tidak boleh ditaruh di variabel `VITE_` karena nilainya ditanam ke bundle JavaScript saat build, sehingga siapa pun yang membuka aplikasi bisa membacanya di DevTools.
 
 ### Soal 6: fetch dan status 401
+
 Panggilan `/me` tanpa token membuat server menjawab 401, tetapi promise `fetch` tetap resolve: `res.ok` bernilai `false`, status 401, lalu `.then` berikutnya tetap berjalan dan membaca body error seolah-olah data. `.catch` tidak terpanggil karena `fetch` hanya menolak saat jaringan gagal. Karena itu `res.ok` harus diperiksa sendiri, dan di Rabu itu dipusatkan di satu klien API.
 
 Hasil percobaanku:
+
 ```
 ok? false, status: 401
 then kedua tetap jalan: {"sukses":false,"error":{"kode":"UNAUTHORIZED","pesan":"Token tidak ditemukan", ...},"requestId":"..."}
 ```
+
 Terbukti `.then` kedua tetap berjalan dan `.catch` tidak terpanggil. Body yang dibaca adalah objek error format baku API (`sukses`, `error.kode`, `error.pesan`, `requestId`), bukan data. Kode yang tidak memeriksa `res.ok` akan menganggap objek ini sebagai data.
 
 ### Soal 7: lupa Content-Type
+
 Tanpa header `Content-Type: application/json`, `express.json()` tidak mem-parse body, sehingga server melihat body kosong dan validasi menolak (field wajib tidak ada). Dengan header yang benar, body terbaca dan server memvalidasi isinya sebenarnya.
 
 Hasil percobaanku:
+
 - **Tanpa header:** status **422**, `VALIDATION_ERROR` "Validasi gagal" dengan lima detail (email: format tidak valid dan maksimal 254; password: maksimal 72, wajib diisi, harus berupa teks). Artinya semua field dianggap tidak ada, padahal body sudah dikirim.
 - **Dengan header:** status **401**, `UNAUTHORIZED` "Email atau password salah". Body terbaca dan lolos validasi, ditolak karena akunnya memang tidak ada.
 
 Gejalanya menyesatkan: pesan 422 menyalahkan isi form, padahal penyebabnya header yang hilang. Kalau mendapat 422 "semua field wajib" padahal body terlihat benar, periksa `Content-Type` lebih dulu.
 
 ### Soal 8: proxy Vite dan nginx
+
 Kode frontend hanya memanggil alamat relatif seperti `/api/v1/...`, tidak peduli siapa yang meneruskannya. Di development, Vite menjalankan peran proxy: ia meneruskan `/api` ke `localhost:3000`. Di produksi (Minggu 24), nginx menjalankan peran yang sama dengan meneruskan `/api` ke container API. Karena aplikasi selalu hanya "bicara" ke origin-nya sendiri, CORS tidak terlibat di kedua lingkungan, dan tidak ada baris kode frontend yang berubah saat berpindah; cukup konfigurasi proxy-nya yang berbeda.
 
 ## Catatan Minggu 19 Selasa: tipe TypeScript dari dokumen OpenAPI
 
 ### Soal 1: menghasilkan tipe
+
 `openapi-typescript` (7.13.0) dipasang sebagai devDependency, dan script `api:types` membaca `http://localhost:3000/api/docs.json` lalu menulis `src/api/schema.d.ts`. File hasilnya **1610 baris** dan tidak boleh diedit tangan (dikomit supaya `npm run build` tidak butuh backend). Isinya:
+
 - `paths`: setiap endpoint beserta parameter, body, dan response-nya
 - `components["schemas"]`: 24 schema, antara lain `Peserta`, `Jurnal`, `Lampiran`, `CreateJurnalRequest`, `ReviewJurnalRequest`, `PaginationMeta`, `FieldError`, `ErrorResponse`, `LoginResponse`, `JurnalListResponse`
 - `components["responses"]` (Unauthorized, Forbidden, NotFound, ValidationError, dst.), `parameters`, dan `headers`
 
 ### Soal 2: kelonggaran tipe
+
 Versi pertama (sebelum dokumen diperbaiki) membuat hampir semua properti opsional, misalnya `readonly id?: number` dan `kegiatan?: string`:
+
 - `Peserta`: `id`, `nama`, `sekolah`, `email`, `fase`, `status`, `role`, `createdAt`, `updatedAt` (hanya `telepon` yang memang boleh kosong)
 - `Jurnal`: `id`, `pesertaId`, `kegiatan`, `statusReview`, `createdAt`
 - pembungkus response: `sukses`, `pesan`, `data` (dan `meta` pada daftar)
@@ -552,26 +571,33 @@ Versi pertama (sebelum dokumen diperbaiki) membuat hampir semua properti opsiona
 Penyebabnya, OpenAPI menganggap properti wajib hanya jika disebut di `required`, dan schema di Minggu 16 belum mencantumkannya. Sebagai pembanding, `ErrorResponse.error.kode` dan `pesan` sudah wajib sejak awal karena objek itu memang punya `required: ["kode", "pesan"]`. Properti `readOnly` di dokumen (id, createdAt, dst.) muncul sebagai `readonly` di TypeScript.
 
 ### Soal 3: memperbaiki dokumen
+
 Di `api-magang` (`src/docs/helpers.ts` dan `components.ts`) ditambahkan `required` pada pembungkus response, `Peserta`, `Jurnal`, `PaginationMeta`, `FieldError`, `ErrorResponse`, `JurnalSayaResponse`, dan isi `data` untuk `LoginResponse`, `RefreshResponse`, `StatsResponse`, serta `PesertaJurnalResponse`. Yang dimasukkan hanya kolom yang **selalu** ada di response. Pada `Jurnal`, `hambatan`, `linkCommit`, `reviewerId`, `catatanMentor`, dan `lampiran` sengaja tidak wajib karena boleh null atau tidak dikirim (misalnya pada response `POST`). Sebuah test baru (`tests/unit/docs/required.test.ts`) menjaga agar kontraknya tidak longgar lagi.
 
 Hasil: `npm test` **26 suite dan 438 test lolos** (termasuk test baru `required.test.ts`; test `openapi.test.ts` sempat gagal saat `docs/openapi.json` belum diekspor ulang, lalu hijau setelah `npm run docs:export`); setelah `npm run api:types` ulang, `readonly id: number`, `kegiatan: string`, dan `statusReview: "belum" | "sudah"` tidak lagi bertanda `?`.
 
 ### Soal 4: alias tipe
+
 `src/api/types.ts` membuat alias (`Peserta`, `Jurnal`, `Lampiran`, `StatusReview`, `JurnalBaru`, dst.) dari `components["schemas"]`. Contohnya `StatusReview = Jurnal["statusReview"]` menurunkan union dari tipe lain tanpa menulis ulang. Tipe tulisan tangan `Jurnal`, `Lampiran`, `StatusReview`, `JurnalBaru`, dan `Peserta` dihapus; di `src/types` tinggal tipe khusus tampilan (`FilterStatus`, `ReviewJurnal`, `UrutanJurnal`, `Peran`). Perubahan yang diperlukan:
+
 - `FormJurnal` sekarang mengirim `undefined` (bukan `null`) untuk kolom opsional yang kosong, karena `CreateJurnalRequest` mendefinisikan `hambatan?: string` tanpa `null`.
 - `App.tambahJurnal` menyimpan field yang tidak dikirim sebagai `null` (`data.hambatan ?? null`) agar bentuk jurnal tersimpan tetap sama.
 - Data tiruan peserta butuh `createdAt` karena sekarang wajib di dokumen.
 
 ### Soal 5: eksperimen kontrak
+
 Pada cabang percobaan di `api-magang`, properti `kegiatan` pada schema `Jurnal` diganti nama menjadi `aktivitas`, lalu `npm run api:types` dan `npm run build` dijalankan: muncul 14 error kompilasi di 4 file (`src/App.tsx` 2 error, `src/components/jurnal/JurnalCard.tsx` 4 error, `src/data/jurnal.ts` 6 error, `src/latihan/ContohTipeState.tsx` 2 error). Perubahan kemudian dikembalikan dan `api:types` dijalankan ulang sampai `git status` bersih. Compiler langsung menunjukkan setiap tempat yang memakai `jurnal.kegiatan`, sehingga ketidakcocokan kontrak ditemukan saat kompilasi, bukan saat pengguna menemukan layar yang rusak.
 
 ### Soal 6: skrip pemeriksa
+
 ```json
 "api:types:check": "npm run api:types && git diff --exit-code src/api/schema.d.ts"
 ```
+
 Skrip ini menghasilkan ulang tipe, lalu `git diff --exit-code` gagal (kode keluar 1) jika `schema.d.ts` yang dihasilkan berbeda dari yang sudah dikomit. Artinya dokumen backend berubah tetapi frontend belum memperbarui tipenya. Aku ingin memasangnya di **CI** (GitHub Actions), karena pemeriksaan itu harus dijalankan oleh semua orang dan tidak bisa dilewati; versi pre-commit bergantung pada backend yang sedang menyala di komputer lokal. Di CI, `openapi-typescript` bisa membaca `docs/openapi.json` hasil `docs:export` supaya tidak perlu menyalakan backend.
 
 ### Soal 7: dokumen longgar menghasilkan tipe longgar
+
 Generator tipe hanya bisa menyalin apa yang tertulis di dokumen: tanpa `required`, ia tidak tahu properti mana yang selalu ada, sehingga semuanya dibuat opsional dan setiap pemakaian dipaksa memeriksa `undefined`. Tipe yang longgar membuat kompilator tidak bisa menangkap kesalahan, dan kode frontend jadi dipenuhi pemeriksaan yang sebenarnya tidak perlu. Ini persis pelajaran "tulis dokumen yang akurat" di Minggu 16: dokumen bukan sekadar bahan bacaan, tetapi kontrak yang diterjemahkan mesin menjadi tipe dan test. Tipe ini tetap hanya klaim: interface hilang saat runtime, jadi test dokumen di backend dan satu titik kepercayaan di klien API (Rabu) tetap diperlukan.
 
 ## Minggu 19 — Rabu: Klien API Sendiri
@@ -583,75 +609,83 @@ komponen --> src/api/jurnal.ts, auth.ts --> src/api/client.ts (request<T>) --> f
 ```
 
 ### Soal 1: ApiError
+
 `src/api/errors.ts` berisi `KodeError`, `ApiError`, `adalahKode`, `keApiError`, dan `bacaErrorBody` (membaca body error dengan type narrowing, tanpa `any` dan `as`).
 
 Kenapa properti `ApiError` ditulis eksplisit, tidak lewat parameter property? Parameter property (`constructor(readonly status: number)`) bukan sekadar anotasi tipe, karena compiler harus membuatkan kode penugasan `this.status = status`, sedangkan template Vite mengaktifkan `erasableSyntaxOnly` yang hanya mengizinkan sintaks yang bisa dihapus murni tanpa mengubah perilaku. Dengan properti ditulis eksplisit, setiap penugasan terlihat jelas di kode dan file tetap lolos aturan itu. Hasilnya, tipe cukup dihapus saat build dan tidak ada kode tersembunyi yang dibuat oleh sintaks pintasan.
 
 ### Soal 2: request
+
 `src/api/client.ts` (`request<T>`) satu-satunya tempat yang memanggil `fetch`, memeriksa `res.ok`, membaca isi sebagai teks dulu (bisa kosong atau bukan JSON), lalu menerjemahkan format error baku menjadi `ApiError`. Bukti: pencarian `fetch(` di seluruh folder `src` (Ctrl+Shift+F, tidak termasuk `schema.d.ts`) hanya menemukan **1 hasil**, di `client.ts`. File eksperimen Senin (`LatihanMinggu19Senin.tsx` dan `CekServer.tsx`) sudah dihapus karena memanggil `fetch` langsung; hasil eksperimennya sudah tercatat di bagian Senin. Alamat dasar diambil dari `konfigurasi.ts` supaya hanya ada satu sumber `BASE_URL`.
 
 Dua `as` yang disengaja, terkurung di `request`: `undefined as T` (status 204 memang tanpa isi) dan `json as T` (satu-satunya titik kepercayaan pada kontrak OpenAPI).
 
 ### Soal 3: fungsi per sumber daya
+
 - `auth.ts`: `login(email, password)` menyimpan token dan mengembalikan `peserta`.
 - `jurnal.ts`: `ambilJurnalSaya({ signal })` dan `buatJurnal(data: JurnalBaru)`.
 
 Catatan penting: `GET /me/jurnal` di dokumen OpenAPI bertipe `JurnalSayaResponse` (ada `total`, **tanpa** `meta` dan tanpa pagination), bukan `JurnalListResponse`. Karena itu `ambilJurnalSaya` tidak punya parameter `halaman` dan mengembalikan `{ daftar, total }`. Memakai `JurnalListResponse` akan membuat `meta` bertipe ada tetapi nilainya `undefined` saat dijalankan: tipe yang berbohong. Tipe `JurnalSayaResponse` ditambahkan ke `src/api/types.ts`.
 
 ### Soal 4: uji klien lewat konsol
+
 Halaman uji: `http://localhost:5173/?halaman=latihan-minggu19-rabu`.
 
-| Pemanggilan | Hasil |
-|---|---|
-| Ambil jurnal saya tanpa login | `ApiError` status 401, kode `UNAUTHORIZED`, requestId `fc6a0b12-d0ef-4f35-a3b1-fc16cb06314c` |
-| Login password salah | `ApiError` status 401, kode `UNAUTHORIZED`, requestId `a3479cff-7614-4fd4-81a8-df978cc964a8` |
-| Login benar | Berhasil, mengembalikan data peserta (id 92, nama lingling) |
-| Ambil jurnal saya setelah login | Berhasil, `{ daftar: [], total: 0 }` (akun baru belum punya jurnal) |
+| Pemanggilan                     | Hasil                                                                                        |
+| ------------------------------- | -------------------------------------------------------------------------------------------- |
+| Ambil jurnal saya tanpa login   | `ApiError` status 401, kode `UNAUTHORIZED`, requestId `fc6a0b12-d0ef-4f35-a3b1-fc16cb06314c` |
+| Login password salah            | `ApiError` status 401, kode `UNAUTHORIZED`, requestId `a3479cff-7614-4fd4-81a8-df978cc964a8` |
+| Login benar                     | Berhasil, mengembalikan data peserta (id 92, nama lingling)                                  |
+| Ambil jurnal saya setelah login | Berhasil, `{ daftar: [], total: 0 }` (akun baru belum punya jurnal)                          |
 
 401 menghasilkan `ApiError`, bukan data.
 
 ### Soal 5: kasus ekstrem
+
 - **Respons HTML** (jalur `/api/docs/` lewat `request`): `ApiError` status 200, kode `BAD_RESPONSE`, pesan "Server tidak mengirim JSON yang valid". Aplikasi tidak crash.
 - **Backend dimatikan** lalu `ambilJurnalSaya`: hasilnya status **502**, kode `BAD_RESPONSE`, bukan `NETWORK_ERROR`. Penyebabnya, yang dipanggil browser adalah proxy Vite yang tetap hidup; proxy membalas "502 Bad Gateway" tanpa isi JSON, jadi itu respons nyata dan `fetch` tidak menolak. Klien mengklasifikasikannya sesuai aturan (respons 502 yang isinya tidak dikenali adalah `BAD_RESPONSE`) dan tidak crash.
 - **Alamat API tidak terjangkau** (`VITE_API_URL=http://localhost:1/api/v1`, lalu dikembalikan): `ApiError` status 0, kode `NETWORK_ERROR`, tanpa `requestId` dan tanpa kode laporan. `NETWORK_ERROR` hanya muncul bila `fetch` sendiri gagal, yaitu browser tidak bisa menjangkau tujuan sama sekali.
 
 ### Soal 6: pesan untuk pengguna
+
 `pesanUntukPengguna(error)` memetakan kode ke pesan ramah, dan `teksKodeLaporan(error)` mengembalikan `Kode laporan: ...` bila `requestId` ada (jika tidak, `null`).
 
-| Skenario (kode, status) | Pesan yang diharapkan |
-|---|---|
-| NETWORK_ERROR (0) | Tidak dapat terhubung ke server. Periksa koneksi internetmu lalu coba lagi. |
-| UNAUTHORIZED (401) | Sesimu berakhir atau belum login. Silakan login kembali. |
-| FORBIDDEN (403) | Kamu tidak memiliki akses untuk aksi ini. |
-| NOT_FOUND (404) | Data yang dicari tidak ditemukan. |
-| VALIDATION_ERROR (422) | Data yang dikirim belum valid. Periksa kembali isianmu. |
-| INTERNAL_ERROR (500) | Terjadi kesalahan di server. Coba lagi beberapa saat lagi. |
+| Skenario (kode, status) | Pesan yang diharapkan                                                       |
+| ----------------------- | --------------------------------------------------------------------------- |
+| NETWORK_ERROR (0)       | Tidak dapat terhubung ke server. Periksa koneksi internetmu lalu coba lagi. |
+| UNAUTHORIZED (401)      | Sesimu berakhir atau belum login. Silakan login kembali.                    |
+| FORBIDDEN (403)         | Kamu tidak memiliki akses untuk aksi ini.                                   |
+| NOT_FOUND (404)         | Data yang dicari tidak ditemukan.                                           |
+| VALIDATION_ERROR (422)  | Data yang dikirim belum valid. Periksa kembali isianmu.                     |
+| INTERNAL_ERROR (500)    | Terjadi kesalahan di server. Coba lagi beberapa saat lagi.                  |
 
 Keenam skenario diuji manual di bagian bawah halaman uji; pesan yang tampil sama dengan tabel ini.
 
 Catatan: login dengan password salah juga berkode `UNAUTHORIZED`, sehingga pesannya "Sesimu berakhir atau belum login", padahal sesi tidak berakhir. Pemetaan hanya berdasar kode, dan satu kode dipakai untuk dua situasi. Untuk form login (Jumat) pesan dari server ("Email atau password salah") lebih tepat dipakai.
 
 ### Soal 7: peta kode ke perilaku
+
 Perilaku diputuskan lewat **kode**, bukan teks pesan.
 
-| Kode | Yang dilakukan aplikasi | Dibangun |
-|---|---|---|
-| VALIDATION_ERROR | Pesan di kolom yang bermasalah (dari `detail`) | Jumat |
-| INVALID_JSON | Pesan umum dan kode laporan (ini bug klien) | Rabu |
-| UNAUTHORIZED | Arahkan ke halaman login | Minggu 20 |
-| TOKEN_EXPIRED | Segarkan token lalu ulangi permintaan | Minggu 20 |
-| INVALID_TOKEN | Hapus sesi, arahkan ke login | Minggu 20 |
-| FORBIDDEN | Tampilkan pesan tidak punya akses | Kamis |
-| NOT_FOUND | Tampilkan pesan data tidak ditemukan | Kamis |
-| CONFLICT | Pesan data sudah ada (mis. email terdaftar) di form | Jumat |
-| PAYLOAD_TOO_LARGE | Pesan data terlalu besar | Rabu |
-| RATE_LIMITED | Pesan tunggu, tombol dinonaktifkan sementara | Jumat |
-| INTERNAL_ERROR | Pesan umum, kode laporan, tombol coba lagi | Kamis |
-| NETWORK_ERROR | Pesan koneksi dan tombol coba lagi | Kamis |
-| BAD_RESPONSE | Pesan umum dan kode laporan | Rabu |
-| UNKNOWN_ERROR | Pesan umum | Rabu |
+| Kode              | Yang dilakukan aplikasi                             | Dibangun  |
+| ----------------- | --------------------------------------------------- | --------- |
+| VALIDATION_ERROR  | Pesan di kolom yang bermasalah (dari `detail`)      | Jumat     |
+| INVALID_JSON      | Pesan umum dan kode laporan (ini bug klien)         | Rabu      |
+| UNAUTHORIZED      | Arahkan ke halaman login                            | Minggu 20 |
+| TOKEN_EXPIRED     | Segarkan token lalu ulangi permintaan               | Minggu 20 |
+| INVALID_TOKEN     | Hapus sesi, arahkan ke login                        | Minggu 20 |
+| FORBIDDEN         | Tampilkan pesan tidak punya akses                   | Kamis     |
+| NOT_FOUND         | Tampilkan pesan data tidak ditemukan                | Kamis     |
+| CONFLICT          | Pesan data sudah ada (mis. email terdaftar) di form | Jumat     |
+| PAYLOAD_TOO_LARGE | Pesan data terlalu besar                            | Rabu      |
+| RATE_LIMITED      | Pesan tunggu, tombol dinonaktifkan sementara        | Jumat     |
+| INTERNAL_ERROR    | Pesan umum, kode laporan, tombol coba lagi          | Kamis     |
+| NETWORK_ERROR     | Pesan koneksi dan tombol coba lagi                  | Kamis     |
+| BAD_RESPONSE      | Pesan umum dan kode laporan                         | Rabu      |
+| UNKNOWN_ERROR     | Pesan umum                                          | Rabu      |
 
 ### Soal 8: header X-Request-Id
+
 Ya, terbaca: baris "Kode laporan" di halaman uji menampilkan `requestId` dari respons (mis. 401 dan login salah).
 
 Header itu terbaca karena frontend memanggil `/api/v1` lewat proxy Vite, sehingga browser menganggapnya **same-origin** dan tidak menyembunyikan header respons apa pun. Jika frontend dan API berbeda domain, browser hanya memperlihatkan header respons yang aman secara bawaan, jadi `X-Request-Id` baru terbaca bila server mengirim `Access-Control-Expose-Headers: X-Request-Id`. Backend sudah menyiapkannya (`exposedHeaders: ["Location", "X-Request-Id", "Retry-After"]` di konfigurasi CORS), dan alamat frontend juga harus ada di `CORS_ORIGINS`.
@@ -661,19 +695,23 @@ Header itu terbaca karena frontend memanggil `/api/v1` lewat proxy Vite, sehingg
 Halaman uji: `http://localhost:5173/?halaman=jurnal-saya` (login sementara, form lengkap dibuat Jumat).
 
 ### Perubahan backend: pagination `GET /me/jurnal`
+
 Layar Kamis membutuhkan pagination dan `meta` dari server, tetapi `GET /me/jurnal` semula hanya mengembalikan seluruh jurnal beserta `total` (schema `JurnalSayaResponse`). Karena itu endpoint diubah mengikuti alur kontrak Selasa: DTO query `ListJurnalSayaQueryDto` (page, limit, order, sortBy), controller memakai ulang `daftarJurnal` dengan `pesertaId` dari **token** (bukan dari query), response sekarang `JurnalListResponse` (data dan `meta`), dokumen OpenAPI diperbarui (`JurnalSayaResponse` dihapus), lalu `docs:export`, test, dan `npm run api:types`. Parameter yang tidak dikenal (mis. `pesertaId=999`) dibuang oleh whitelist dan tidak pernah sampai ke service.
 
 ### Soal 1: StatusPermintaan
+
 `src/hooks/status.ts` berisi discriminated union `memuat | berhasil | gagal`.
 
 Kenapa "kosong" bukan salah satu status? Karena permintaannya sendiri berhasil dan datanya valid; "kosong" hanya cara memandang isi data (`daftar.length === 0`) yang diputuskan oleh tampilan. Kalau dijadikan status, ada dua tempat yang harus selalu sama (status dan isi data), sehingga keadaan yang bertentangan bisa muncul.
 
 ### Soal 2 dan 3: hook dan layar
+
 - `src/hooks/useJurnalSaya.ts`: tiap bagian (AbortController, `signal.aborted`, `kunci`, status turunan, `versi`) diberi komentar satu kalimat tentang masalah yang diselesaikannya.
 - `src/components/jurnal/JurnalSaya.tsx`: empat keadaan (memuat dengan `role="status"`, gagal dengan pesan ramah, kode laporan, dan tombol "Coba lagi", kosong dengan ajakan bertindak, berhasil dengan pagination dari `meta`).
 - `src/latihan/HalamanJurnalSaya.tsx`: login sementara (email dan password diketik di kolom, tidak ada di kode) lalu menampilkan `JurnalSaya`. Di dalamnya ada alat uji: isi 12 jurnal contoh dan hapus token (uji 401).
 
 ### Soal 4: bukti pembatalan
+
 Pada development, tab Network (filter `jurnal`) menampilkan dua permintaan `jurnal?page=1&limit=5`: satu berstatus **(canceled)** dan satu **200**, keduanya berasal dari `client.ts:38`. Saat menekan "Berikutnya" hanya muncul permintaan baru `page=2` berstatus 200, tanpa permintaan canceled baru. Klik cepat berkali-kali tidak mungkin dilakukan, karena saat memuat layar berganti ke "Memuat jurnal..." dan tombol halaman hilang, jadi hanya satu permintaan berjalan pada satu waktu.
 
 ![Permintaan dibatalkan di tab Network](docs/screenshots/soal4-network.png)
@@ -681,6 +719,7 @@ Pada development, tab Network (filter `jurnal`) menampilkan dua permintaan `jurn
 Kenapa satu permintaan berstatus "cancelled" di development? Karena StrictMode sengaja memasang komponen, melepasnya, lalu memasangnya lagi untuk menguji cleanup. Efek pertama dibatalkan oleh `pengendali.abort()` di cleanup, dan efek kedua yang selesai. Di build produksi tidak ada pemasangan ganda, jadi permintaan itu hanya satu.
 
 ### Soal 5: race condition
+
 Cara: perlindungan dihilangkan sementara, yaitu baris `pengendali.abort()` di cleanup diberi komentar dan pencocokan kunci pada `hasil` dihapus (`selesai !== null ? selesai : ...`). Agar jawaban halaman 2 pasti telat, `ambilJurnalSaya` ditambah penundaan 3 detik khusus `halaman === 2`. Lalu dari halaman 1, "Berikutnya" diklik dua kali berturut-turut tanpa menunggu.
 
 Hasil: **bisa**. Selagi halaman 2 dimuat, data halaman 1 masih tampil (data lama) dan tombol halaman masih bisa diklik. Jawaban halaman 3 yang cepat tampil lebih dulu, lalu sekitar 3 detik kemudian jawaban halaman 2 yang lambat tiba terakhir dan menimpa tampilan menjadi "Halaman 2 dari 3", padahal pengguna sedang di halaman 3. Kode sudah dikembalikan ke versi terlindungi (dibuktikan dengan pencarian di VS Code, serta `npm run build` dan `npm run lint` bersih).
@@ -688,21 +727,25 @@ Hasil: **bisa**. Selagi halaman 2 dimuat, data halaman 1 masih tampil (data lama
 Kesimpulan: dengan perlindungan lengkap (abort dan pencocokan kunci) tampilan tidak pernah menampilkan data halaman lama; tanpa pencocokan kunci, data lama tetap tampil selagi halaman baru dimuat, sehingga tombol halaman masih bisa diklik dan jawaban yang lambat bisa tiba terakhir lalu menimpa halaman yang sedang dilihat. Kode dikembalikan ke versi terlindungi.
 
 ### Soal 6: semua keadaan
-| Keadaan | Cara memaksa | Tangkapan layar |
-|---|---|---|
-| a. memuat | Throttling Slow 4G | ![memuat](docs/screenshots/a-memuat.png) |
-| b. gagal jaringan | Backend dimatikan lalu klik "Berikutnya" (lewat proxy Vite menjadi 502, pesan umum) | ![gagal](docs/screenshots/b-gagal-jaringan.png) |
-| c. gagal 401 | Tombol "Hapus token lalu muat ulang" | ![401](docs/screenshots/c-gagal-401.png) |
-| d. kosong | Akun baru tanpa jurnal | ![kosong](docs/screenshots/d-kosong.png) |
-| e. berhasil dengan pagination | 12 jurnal contoh, 5 per halaman, 3 halaman | ![pagination](docs/screenshots/e-pagination.png) |
+
+| Keadaan                       | Cara memaksa                                                                        | Tangkapan layar                                  |
+| ----------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------ |
+| a. memuat                     | Throttling Slow 4G                                                                  | ![memuat](docs/screenshots/a-memuat.png)         |
+| b. gagal jaringan             | Backend dimatikan lalu klik "Berikutnya" (lewat proxy Vite menjadi 502, pesan umum) | ![gagal](docs/screenshots/b-gagal-jaringan.png)  |
+| c. gagal 401                  | Tombol "Hapus token lalu muat ulang"                                                | ![401](docs/screenshots/c-gagal-401.png)         |
+| d. kosong                     | Akun baru tanpa jurnal                                                              | ![kosong](docs/screenshots/d-kosong.png)         |
+| e. berhasil dengan pagination | 12 jurnal contoh, 5 per halaman, 3 halaman                                          | ![pagination](docs/screenshots/e-pagination.png) |
 
 ### Soal 7: coba lagi
+
 Backend dimatikan, klik "Berikutnya" menghasilkan kotak merah dengan tombol "Coba lagi" (permintaan `page=2` berstatus 502). Setelah backend dinyalakan lagi dan "Coba lagi" diklik, data halaman muncul **tanpa memuat ulang halaman**, karena tombol menaikkan `versi` sehingga `kunci` berubah dan efek berjalan lagi.
 
 ### Soal 8: ESLint
+
 `npm run lint` bersih tanpa peringatan `react-hooks` dan tanpa ada yang dibungkam. `setState` hanya dipanggil di dalam callback `then` dan `catch`, bukan sinkron di badan efek, dan status "memuat" diturunkan, bukan disimpan.
 
 ### Soal 9: jawaban
+
 Tiga masalah yang harus ditangani sendiri saat mengambil data di `useEffect` (dan tidak ada pada data statis) adalah keadaan permintaan (memuat, gagal, kosong), jawaban lama yang datang terlambat atau tidak berurutan (race condition) sehingga permintaan harus dibatalkan lewat cleanup, dan pengambilan ulang tanpa penyimpanan sementara sehingga layar berkedip dan tombol "coba lagi" harus dibuat manual. Hook yang kutulis harus menjaga ketiganya sendiri dengan kunci permintaan, AbortController, dan status turunan. Alat yang seharusnya mengurusnya adalah pustaka pengelola data server seperti TanStack Query, karena ia menyimpan data lama selagi memuat yang baru, membatalkan dan menggabungkan permintaan kembar, serta menyediakan coba ulang dan status memuat dan gagal siap pakai.
 
 ## Mini Project Jumat: Jurnal dari API (login sementara)
@@ -754,15 +797,15 @@ Daftarkan akun lewat `POST /auth/register` di dokumentasi API (`http://localhost
 
 ### Tabel kode error ke perilaku
 
-| Kode / keadaan | Di mana | Perilaku di layar |
-|---|---|---|
-| `UNAUTHORIZED` (login) | FormLogin | "Email atau password salah." (tidak menyebut mana yang salah) |
-| `UNAUTHORIZED`, `TOKEN_EXPIRED`, `INVALID_TOKEN` | Daftar jurnal | Pesan sesi berakhir + tombol "Login kembali" |
-| `VALIDATION_ERROR` (422) | Login dan FormJurnal | Pesan per kolom; sisanya pesan umum; isian tidak dikosongkan |
-| `RATE_LIMITED` (429) | Login | "Terlalu banyak percobaan. Tunggu beberapa saat lalu coba lagi." |
-| `NETWORK_ERROR` | Semua | "Tidak dapat terhubung ke server..." + "Coba lagi" di daftar |
-| `BAD_RESPONSE` (mis. 502 dari proxy) | Semua | Pesan generik + kode laporan bila ada |
-| `INTERNAL_ERROR` (500) | Semua | Pesan generik + "Kode laporan: <requestId>" (cocokkan dengan log backend) |
+| Kode / keadaan                                   | Di mana              | Perilaku di layar                                                         |
+| ------------------------------------------------ | -------------------- | ------------------------------------------------------------------------- |
+| `UNAUTHORIZED` (login)                           | FormLogin            | "Email atau password salah." (tidak menyebut mana yang salah)             |
+| `UNAUTHORIZED`, `TOKEN_EXPIRED`, `INVALID_TOKEN` | Daftar jurnal        | Pesan sesi berakhir + tombol "Login kembali"                              |
+| `VALIDATION_ERROR` (422)                         | Login dan FormJurnal | Pesan per kolom; sisanya pesan umum; isian tidak dikosongkan              |
+| `RATE_LIMITED` (429)                             | Login                | "Terlalu banyak percobaan. Tunggu beberapa saat lalu coba lagi."          |
+| `NETWORK_ERROR`                                  | Semua                | "Tidak dapat terhubung ke server..." + "Coba lagi" di daftar              |
+| `BAD_RESPONSE` (mis. 502 dari proxy)             | Semua                | Pesan generik + kode laporan bila ada                                     |
+| `INTERNAL_ERROR` (500)                           | Semua                | Pesan generik + "Kode laporan: <requestId>" (cocokkan dengan log backend) |
 
 ### Temuan Integrasi
 
@@ -774,15 +817,15 @@ Daftarkan akun lewat `POST /auth/register` di dokumentasi API (`http://localhost
 
 ### Peta rute
 
-| URL | Halaman | Keterangan |
-|---|---|---|
-| `/login` | `HalamanLogin` | Form login. Jika sudah login, diarahkan ke `/jurnal` |
-| `/` | (redirect) | `Navigate replace` ke `/jurnal` |
-| `/jurnal?halaman=N` | `HalamanJurnal` | Daftar jurnal saya; nomor halaman ada di URL |
-| `/jurnal/:id` | `HalamanDetailJurnal` | Detail satu jurnal; `id` divalidasi, tidak valid menjadi 404 |
-| `/jurnal/:id/lampiran/:nomor` | `HalamanLampiran` | Kerangka: menampilkan kedua parameter (keduanya divalidasi) |
-| `/profil` | `HalamanProfil` | Kerangka |
-| `*` | `Halaman404` | Semua alamat lain |
+| URL                           | Halaman               | Keterangan                                                   |
+| ----------------------------- | --------------------- | ------------------------------------------------------------ |
+| `/login`                      | `HalamanLogin`        | Form login. Jika sudah login, diarahkan ke `/jurnal`         |
+| `/`                           | (redirect)            | `Navigate replace` ke `/jurnal`                              |
+| `/jurnal?halaman=N`           | `HalamanJurnal`       | Daftar jurnal saya; nomor halaman ada di URL                 |
+| `/jurnal/:id`                 | `HalamanDetailJurnal` | Detail satu jurnal; `id` divalidasi, tidak valid menjadi 404 |
+| `/jurnal/:id/lampiran/:nomor` | `HalamanLampiran`     | Kerangka: menampilkan kedua parameter (keduanya divalidasi)  |
+| `/profil`                     | `HalamanProfil`       | Kerangka                                                     |
+| `*`                           | `Halaman404`          | Semua alamat lain                                            |
 
 Semua halaman kecuali `/login` dan 404 dibungkus rute layout (`LayoutAplikasi`: header, menu `NavLink`, tombol Keluar, dan `Outlet`).
 
@@ -822,13 +865,13 @@ Dilakukan di sistem sendiri (localhost), dengan akun sendiri, sebelum backend di
 
 ### Pilihan penyimpanan token
 
-| Tempat | Terbaca JavaScript (XSS)? | Bertahan setelah reload? | Cocok untuk apa? |
-|---|---|---|---|
-| Variabel / memori JS | Ya, tetapi hanya selama tab terbuka | Tidak | Access token berumur pendek (15 menit) |
-| `localStorage` | Ya, mudah | Ya | Preferensi tampilan (tema, bahasa). Bukan token |
-| `sessionStorage` | Ya | Hanya selama tab | Data sementara non-rahasia (draf form) |
-| Cookie biasa | Ya (`document.cookie`) | Ya | Preferensi sederhana. Bukan token |
-| Cookie `httpOnly` | **Tidak** | Ya | Refresh token (dikirim browser otomatis ke path tertentu) |
+| Tempat               | Terbaca JavaScript (XSS)?           | Bertahan setelah reload? | Cocok untuk apa?                                          |
+| -------------------- | ----------------------------------- | ------------------------ | --------------------------------------------------------- |
+| Variabel / memori JS | Ya, tetapi hanya selama tab terbuka | Tidak                    | Access token berumur pendek (15 menit)                    |
+| `localStorage`       | Ya, mudah                           | Ya                       | Preferensi tampilan (tema, bahasa). Bukan token           |
+| `sessionStorage`     | Ya                                  | Hanya selama tab         | Data sementara non-rahasia (draf form)                    |
+| Cookie biasa         | Ya (`document.cookie`)              | Ya                       | Preferensi sederhana. Bukan token                         |
+| Cookie `httpOnly`    | **Tidak**                           | Ya                       | Refresh token (dikirim browser otomatis ke path tertentu) |
 
 **Mengapa access token boleh di memori tetapi refresh token tidak boleh di localStorage?** Access token hanya berlaku 15 menit dan hilang saat tab ditutup, jadi kerugiannya kecil kalau tercuri. Refresh token berlaku 7 hari dan bisa menghasilkan access token baru terus-menerus. Di `localStorage`, satu skrip XSS cukup untuk membawanya pergi. Di cookie httpOnly, token tidak bisa dibaca atau dibawa keluar oleh skrip.
 
@@ -843,6 +886,7 @@ Dilakukan di sistem sendiri (localhost), dengan akun sendiri, sebelum backend di
 httpOnly hanya mencegah skrip **membaca** cookie, bukan **memakainya**. Browser menyertakan cookie otomatis pada setiap request ke server yang sama, termasuk request yang dibuat skrip jahat. Skrip XSS tetap bisa memanggil `fetch("/api/v1/auth/refresh", { method: "POST" })`, menerima access token baru di respons, lalu memakainya untuk bertindak sebagai korban selama halamannya masih terbuka. Bedanya dengan localStorage: penyerang tidak bisa membawa token pulang untuk dipakai berhari-hari dari komputernya sendiri. Jadi httpOnly adalah pembatas kerusakan, bukan pengganti pencegahan XSS.
 
 Tiga langkah pencegahan XSS (Minggu 18):
+
 1. Biarkan React meng-escape semua nilai yang ditampilkan (`{nilai}`) dan jangan merakit HTML dari teks pengguna.
 2. Jangan memakai `dangerouslySetInnerHTML`, `innerHTML`, atau `eval` dengan data pengguna.
 3. Validasi input di server dan klien, serta hanya izinkan `http` dan `https` pada URL yang berasal dari pengguna.
@@ -859,12 +903,12 @@ Urutan pembungkus di `main.tsx`: `StrictMode` > `BrowserRouter` > `AuthProvider`
 
 ### Empat keadaan auth
 
-| Status | Artinya | Tampilan |
-|---|---|---|
-| `memeriksa` | Baru dibuka, belum tahu ada sesi atau tidak | "Memeriksa sesi..." |
-| `keluar` | Tidak ada sesi | Dialihkan ke `/login` |
-| `masuk` | Ada sesi, membawa `pengguna` | Aplikasi |
-| `galat` | Gagal memeriksa (server mati/jaringan putus) | Pesan dan tombol "Muat ulang" |
+| Status      | Artinya                                      | Tampilan                      |
+| ----------- | -------------------------------------------- | ----------------------------- |
+| `memeriksa` | Baru dibuka, belum tahu ada sesi atau tidak  | "Memeriksa sesi..."           |
+| `keluar`    | Tidak ada sesi                               | Dialihkan ke `/login`         |
+| `masuk`     | Ada sesi, membawa `pengguna`                 | Aplikasi                      |
+| `galat`     | Gagal memeriksa (server mati/jaringan putus) | Pesan dan tombol "Muat ulang" |
 
 Pemulihan sesi: `POST /auth/refresh` (cookie ikut otomatis), lalu `GET /me`. Respons 401 berarti `keluar`; kegagalan lain menjadi `galat`.
 
@@ -887,3 +931,58 @@ Context cocok untuk data yang dipakai banyak komponen di berbagai kedalaman dan 
 ### Catatan sementara
 
 - Access token kedaluwarsa dalam 15 menit. Penyegaran otomatis saat 401 dibuat Kamis; hari ini pengguna memilih "Login kembali".
+
+## Minggu 20 Kamis: penyegaran token otomatis, protected route, dan role
+
+### Susunan klien API (`src/api/client.ts`)
+
+| Fungsi          | Tugas                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `kirim`         | Satu kali permintaan apa adanya (isi `request` Minggu 19), tidak tahu soal penyegaran                                       |
+| `refreshSekali` | `POST /auth/refresh` yang dibagi bersama (single-flight): Promise yang sedang berjalan disimpan dan dipakai semua pemanggil |
+| `request`       | `kirim` + bila `TOKEN_EXPIRED`: `refreshSekali`, lalu ulangi permintaan SATU kali                                           |
+
+Bila penyegaran gagal 401, token di memori dikosongkan dan `AuthProvider` diberi tahu lewat `setSesiBerakhirHandler` (status menjadi `keluar`, `RutePrivat` mengarahkan ke login). Jaringan putus tidak memicu logout.
+
+### Penjaga pintu
+
+| Berkas                                                | Tugas                                                                                                                              |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `src/routes/RutePrivat.tsx`                           | Empat keadaan: `memeriksa` (layar tunggu), `galat` ("Muat ulang"), `keluar` (ke `/login` membawa `state.dari`), `masuk` (`Outlet`) |
+| `src/routes/RuteRole.tsx`                             | Peran tidak cocok: ke `/403`                                                                                                       |
+| `src/auth/tujuan.ts`                                  | `ambilTujuan(state)`: hanya path internal yang boleh jadi tujuan setelah login                                                     |
+| `src/pages/Halaman403.tsx`, `HalamanMentorJurnal.tsx` | Layar 403 dan panel mentor (`GET /jurnal`, menangani `FORBIDDEN`)                                                                  |
+
+### Soal 2: uji dengan umur 10 detik
+
+Dengan `JWT_ACCESS_EXPIRES_IN=10s`: urutan di Network `GET /me/jurnal` 401, `POST /auth/refresh` 200, `GET /me/jurnal` 200, dan halaman tampil normal. Lima permintaan serentak hanya memicu satu `POST /auth/refresh`. Saat cookie dihapus, penyegaran gagal 401 dan aplikasi diarahkan ke login.
+
+### Soal 3: tanpa single-flight
+
+Tanpa pengecekan `sedangRefresh`, lima permintaan serentak memicu lima `POST /auth/refresh` (hasilku: 5 baris `refresh`, semuanya 200 karena backendku tidak merotasi token; dengan single-flight hanya 1). Risikonya: boros, dan pada sistem yang merotasi refresh token, penyegaran pertama mencabut token lama sehingga empat lainnya gagal 401 lalu pengguna dilogout padahal sesinya sah.
+
+### Soal 5: `ambilTujuan` dengan 10 input
+
+| Input                           | Hasil               |
+| ------------------------------- | ------------------- |
+| `{ dari: "/jurnal?halaman=2" }` | `/jurnal?halaman=2` |
+| `{ dari: "" }`                  | `/jurnal`           |
+| `undefined`                     | `/jurnal`           |
+| `"//evil.com"`                  | `/jurnal`           |
+| `"https://evil.com"`            | `/jurnal`           |
+| `"/\\evil.com"`                 | `/jurnal`           |
+| `"/login"`                      | `/jurnal`           |
+| `{ lain: 1 }` (tanpa `dari`)    | `/jurnal`           |
+| `{ dari: 123 }`                 | `/jurnal`           |
+| `{ dari: "/jurnal?x=1" }`       | `/jurnal?x=1`       |
+
+Hanya path internal yang lolos; sisanya jatuh ke `/jurnal` agar tidak ada open redirect.
+
+### Soal 7: UI bukan keamanan
+
+Sebagai peserta, `GET /api/v1/jurnal` dijawab `403` dengan kode `FORBIDDEN` dan pesan "Aksi ini hanya untuk: mentor". Data mentor dijaga oleh server, bukan oleh rute di frontend. Kode frontend ada di browser pengguna sehingga `RuteRole` bisa dilewati dengan mengubah state di DevTools atau memanggil API langsung lewat curl. Server memeriksa token dan role di setiap permintaan dan tidak bisa dibujuk. Rute dan menu per role hanya membuat pengalaman pengguna lebih masuk akal.
+
+### Catatan
+
+- `RutePrivat` menyimpan `pathname + search` di `state` router, jadi `?halaman=2` ikut kembali setelah login.
+- `HalamanLogin` menampilkan layar tunggu saat `memeriksa` supaya form tidak berkedip bagi pengguna yang sudah login.

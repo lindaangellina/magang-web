@@ -25,6 +25,12 @@ export default function LayoutAplikasi() {
         <NavLink to="/profil" className={({ isActive }) => cx(styles.tautan, isActive && styles.aktif)}>
           Profil
         </NavLink>
+        {/* Hanya menu: mentor yang mengetik alamatnya sendiri tetap diperiksa RuteRole dan, yang utama, server */}
+        {auth.pengguna.role === "mentor" && (
+          <NavLink to="/mentor/jurnal" className={({ isActive }) => cx(styles.tautan, isActive && styles.aktif)}>
+            Panel Mentor
+          </NavLink>
+        )}
         <span className={styles.spasi} />
         <Button variant="secondary" ukuran="sm" onClick={() => void keluar()}>
           Keluar

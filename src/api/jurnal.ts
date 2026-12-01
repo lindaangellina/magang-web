@@ -26,3 +26,12 @@ export async function ambilJurnal(id: number, signal?: AbortSignal) {
   const body = await request<JurnalResponse>("GET", `/jurnal/${id}`, { signal });
   return body.data;
 }
+
+// GET /jurnal: semua jurnal, HANYA untuk mentor. Peserta mendapat 403 FORBIDDEN dari server.
+export async function ambilSemuaJurnal({ halaman, signal }: OpsiDaftar = {}) {
+  const body = await request<JurnalListResponse>("GET", "/jurnal", {
+    query: { page: halaman, limit: 5 },
+    signal,
+  });
+  return { daftar: body.data, meta: body.meta };
+}
