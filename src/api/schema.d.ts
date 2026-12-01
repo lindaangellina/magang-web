@@ -1085,10 +1085,14 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Login dan dapatkan access token serta refresh token
+         * Login; access token di body, refresh token di cookie httpOnly
          * @description Pesan error SAMA untuk email yang tidak terdaftar maupun password yang salah
          *     (supaya penyerang tidak bisa menebak email mana yang valid).
          *     Dibatasi 10 percobaan gagal per 15 menit per IP; login yang berhasil tidak dihitung.
+         *
+         *     **Refresh token TIDAK ada di body.** Server mengirimnya lewat header `Set-Cookie`
+         *     (`refreshToken`; HttpOnly, SameSite=Strict, Path=/api/v1/auth, berlaku 7 hari, Secure di produksi)
+         *     sehingga tidak terbaca JavaScript. Browser mengirimnya kembali otomatis ke `/auth/refresh` dan `/auth/logout`.
          */
         post: {
             parameters: {
@@ -1107,6 +1111,11 @@ export interface paths {
                 200: {
                     headers: {
                         "X-Request-Id": components["headers"]["XRequestId"];
+                        /**
+                         * @description Cookie `refreshToken` (HttpOnly; SameSite=Strict; Path=/api/v1/auth; Max-Age 7 hari;
+                         *     Secure di produksi). Nilainya tidak pernah muncul di body.
+                         */
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1152,10 +1161,14 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Tukar refresh token dengan access token baru
-         * @description Refresh token harus masih berlaku dan masih tersimpan di server
+         * Minta access token baru memakai cookie refresh token
+         * @description Refresh token dibaca dari cookie `refreshToken` (httpOnly) yang dikirim browser otomatis;
+         *     **endpoint ini tidak punya body**. Token harus masih berlaku dan masih tersimpan di server
          *     (belum dicabut lewat logout). Yang dikembalikan hanya access token baru;
          *     refresh token tidak diganti.
+         *
+         *     **Mencoba di Swagger UI:** login dulu lewat `POST /auth/login` di halaman ini supaya cookie
+         *     tersimpan di browser, lalu Try it out di sini. Cookie tidak perlu (dan tidak bisa) ditempel manual.
          */
         post: {
             parameters: {
@@ -1164,11 +1177,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["RefreshRequest"];
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Access token baru berhasil dibuat */
                 200: {
@@ -1180,7 +1189,7 @@ export interface paths {
                         "application/json": components["schemas"]["RefreshResponse"];
                     };
                 };
-                /** @description Refresh token kedaluwarsa, tidak valid, atau sudah dicabut */
+                /** @description Cookie tidak ada, atau refresh token kedaluwarsa, tidak valid, atau sudah dicabut */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -1189,7 +1198,6 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                422: components["responses"]["ValidationError"];
             };
         };
         delete?: never;
@@ -1208,10 +1216,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Logout dengan mencabut refresh token
-         * @description Menghapus refresh token dari server sehingga tidak bisa dipakai lagi di `/auth/refresh`.
+         * Logout dengan mencabut refresh token dan menghapus cookie
+         * @description Menghapus refresh token (dari cookie) di server sehingga tidak bisa dipakai lagi di
+         *     `/auth/refresh`, lalu menghapus cookie di browser. **Tidak punya body.**
          *     Access token yang sudah terbit tetap berlaku sampai kedaluwarsa (maksimal 15 menit).
-         *     Token yang tidak dikenal tetap menghasilkan 200.
+         *
+         *     Idempoten: tanpa cookie, atau dengan token yang tidak dikenal, hasilnya tetap 204.
+         *     Karena itu endpoint ini tidak punya respons 401.
          */
         post: {
             parameters: {
@@ -1220,23 +1231,18 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["RefreshRequest"];
-                };
-            };
+            requestBody?: never;
             responses: {
-                /** @description Logout berhasil (data bernilai null) */
-                200: {
+                /** @description Logout berhasil (tanpa isi). Cookie dihapus lewat header Set-Cookie */
+                204: {
                     headers: {
                         "X-Request-Id": components["headers"]["XRequestId"];
+                        /** @description Cookie `refreshToken` dikosongkan dan kedaluwarsa (atribut path sama dengan saat dibuat) */
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": components["schemas"]["MessageResponse"];
-                    };
+                    content?: never;
                 };
-                422: components["responses"]["ValidationError"];
             };
         };
         delete?: never;
@@ -1339,10 +1345,6 @@ export interface components {
             email: string;
             /** Format: password */
             password: string;
-        };
-        RefreshRequest: {
-            /** @description Refresh token dari POST /auth/login */
-            refreshToken: string;
         };
         /** @description Semua field opsional; kirim hanya yang ingin diubah. */
         UpdateProfilRequest: {
@@ -1524,14 +1526,12 @@ export interface components {
             data: {
                 /** @description Berlaku 15 menit */
                 accessToken: string;
-                /** @description Berlaku 7 hari, tukarkan di /auth/refresh */
-                refreshToken: string;
                 peserta: components["schemas"]["Peserta"];
             };
         };
     };
     responses: {
-        /** @description Belum login, token tidak valid, atau token kedaluwarsa. Kalau kodenya TOKEN_EXPIRED, tukar refresh token lewat POST /auth/refresh atau login ulang */
+        /** @description Belum login, token tidak valid, atau token kedaluwarsa. Kalau kodenya TOKEN_EXPIRED, panggil POST /auth/refresh (cookie refresh token ikut otomatis) atau login ulang */
         Unauthorized: {
             headers: {
                 "X-Request-Id": components["headers"]["XRequestId"];

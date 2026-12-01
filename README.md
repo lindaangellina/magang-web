@@ -807,3 +807,48 @@ Elemen `a` biasa membuat browser memuat ulang seluruh halaman, sehingga semua Ja
 Pada eksperimen ini, satu `NavLink` (Profil) kuganti sementara dengan elemen `<a href="/profil">`. Saat diklik, tab Network di DevTools mencatat 58 permintaan dengan total 5,3 MB: seluruh file aplikasi (komponen, CSS, dan modul lain) diunduh ulang karena browser memuat halaman dari awal. Akibatnya token akses yang hanya disimpan di memori ikut hilang, sehingga aku langsung dikembalikan ke halaman `/login` dan harus login lagi.
 
 Sebaliknya, saat mengklik `NavLink` ke halaman Jurnal, tidak ada permintaan dokumen baru. Hanya tampilannya yang berganti lewat riwayat browser, dan sesiku tetap ada. Eksperimen ini membuktikan bahwa pada aplikasi yang menyimpan token di memori, perpindahan halaman internal harus memakai `Link` atau `NavLink`. Elemen `<a>` baru boleh dipakai untuk tautan ke luar aplikasi. Perubahan sementara itu sudah dikembalikan ke `NavLink`.
+
+## Minggu 20 Selasa: menyimpan token dan serangan XSS
+
+### Eksperimen: mencuri refresh token dari localStorage
+
+Dilakukan di sistem sendiri (localhost), dengan akun sendiri, sebelum backend dimigrasi. Aku menambahkan satu baris sementara di `src/api/auth.ts` yang menyimpan `refreshToken` ke `localStorage` (baris itu sudah dihapus lagi).
+
+1. Login, lalu DevTools → Application → Local Storage menampilkan kunci `refreshToken`.
+2. Di Console, `localStorage.getItem("refreshToken")` mengembalikan JWT lengkap.
+3. Token itu kutukar dari terminal (di luar browser) dengan `curl -X POST .../auth/refresh` dan server menjawab `200 OK` dengan `accessToken` baru.
+
+**Berapa lama token curian berlaku, dan apa yang bisa dilakukan penyerang?** Berlaku 7 hari sejak login (selisih `exp` dan `iat` = 604800 detik) atau sampai dicabut lewat logout. Selama itu penyerang bisa meminta access token baru tiap 15 menit dari komputernya sendiri tanpa tahu password, lalu bertindak sebagai aku: membaca profil, membuat, mengubah, dan menghapus jurnal.
+
+### Pilihan penyimpanan token
+
+| Tempat | Terbaca JavaScript (XSS)? | Bertahan setelah reload? | Cocok untuk apa? |
+|---|---|---|---|
+| Variabel / memori JS | Ya, tetapi hanya selama tab terbuka | Tidak | Access token berumur pendek (15 menit) |
+| `localStorage` | Ya, mudah | Ya | Preferensi tampilan (tema, bahasa). Bukan token |
+| `sessionStorage` | Ya | Hanya selama tab | Data sementara non-rahasia (draf form) |
+| Cookie biasa | Ya (`document.cookie`) | Ya | Preferensi sederhana. Bukan token |
+| Cookie `httpOnly` | **Tidak** | Ya | Refresh token (dikirim browser otomatis ke path tertentu) |
+
+**Mengapa access token boleh di memori tetapi refresh token tidak boleh di localStorage?** Access token hanya berlaku 15 menit dan hilang saat tab ditutup, jadi kerugiannya kecil kalau tercuri. Refresh token berlaku 7 hari dan bisa menghasilkan access token baru terus-menerus. Di `localStorage`, satu skrip XSS cukup untuk membawanya pergi. Di cookie httpOnly, token tidak bisa dibaca atau dibawa keluar oleh skrip.
+
+### Bukti di browser setelah migrasi
+
+- Application → Cookies: `refreshToken` dengan kolom HttpOnly bercentang, SameSite Strict, Path `/api/v1/auth`.
+- Console: `document.cookie` menghasilkan `''` dan `localStorage.getItem("refreshToken")` menghasilkan `null`. JavaScript tidak bisa melihat cookie itu sama sekali.
+- Cookie tersimpan karena `fetch` ke `/api/v1/...` bersifat same-origin lewat proxy Vite. Kalau `VITE_API_URL` menunjuk ke origin lain, `fetch` perlu `credentials: "include"` dan CORS dengan `credentials: true`.
+
+### Kenapa httpOnly belum cukup
+
+httpOnly hanya mencegah skrip **membaca** cookie, bukan **memakainya**. Browser menyertakan cookie otomatis pada setiap request ke server yang sama, termasuk request yang dibuat skrip jahat. Skrip XSS tetap bisa memanggil `fetch("/api/v1/auth/refresh", { method: "POST" })`, menerima access token baru di respons, lalu memakainya untuk bertindak sebagai korban selama halamannya masih terbuka. Bedanya dengan localStorage: penyerang tidak bisa membawa token pulang untuk dipakai berhari-hari dari komputernya sendiri. Jadi httpOnly adalah pembatas kerusakan, bukan pengganti pencegahan XSS.
+
+Tiga langkah pencegahan XSS (Minggu 18):
+1. Biarkan React meng-escape semua nilai yang ditampilkan (`{nilai}`) dan jangan merakit HTML dari teks pengguna.
+2. Jangan memakai `dangerouslySetInnerHTML`, `innerHTML`, atau `eval` dengan data pengguna.
+3. Validasi input di server dan klien, serta hanya izinkan `http` dan `https` pada URL yang berasal dari pengguna.
+
+### Perubahan di frontend
+
+- `npm run api:types` dijalankan ulang: `LoginResponse` tidak lagi punya `refreshToken`. Kode frontend hanya memakai `accessToken` dan `peserta`, jadi build dan lint tetap bersih.
+- Token akses tetap di memori (`client.ts`). Karena itu reload masih mengembalikan ke `/login`; pemulihan sesi lewat `/auth/refresh` dibuat pada langkah berikutnya.
+- Detail implementasi cookie di backend ada di README `api-magang`.
