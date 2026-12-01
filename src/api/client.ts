@@ -2,6 +2,7 @@
 // ATURAN: HANYA file ini yang boleh memanggil fetch. Komponen dan hook memakai fungsi di auth.ts dan jurnal.ts.
 import { BASE_URL } from "./konfigurasi";
 import { ApiError, bacaErrorBody } from "./errors";
+import type { RefreshResponse } from "./types";
 
 type Metode = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 type NilaiQuery = string | number | boolean | undefined;
@@ -12,12 +13,29 @@ interface OpsiRequest {
   signal?: AbortSignal;                  // untuk membatalkan permintaan (Kamis)
 }
 
-// Token sementara di memori. Minggu 20 menggantinya dengan penyimpanan dan penyegaran yang benar
+// Access token HANYA di memori (hilang saat reload). Refresh token ada di cookie httpOnly: tidak pernah kita sentuh.
 let accessToken: string | null = null;
 
 export function setAccessToken(token: string | null): void {
   accessToken = token;
 }
+
+// Kait ke AuthProvider: dipanggil klien saat penyegaran token gagal (sesi benar-benar berakhir).
+// Dipakai penuh pada penyegaran otomatis (Kamis); hari ini AuthProvider hanya mendaftarkannya.
+let sesiBerakhirHandler: (() => void) | null = null;
+
+export function setSesiBerakhirHandler(handler: (() => void) | null): void {
+  sesiBerakhirHandler = handler;
+}
+
+export function beritahuSesiBerakhir(): void {
+  sesiBerakhirHandler?.();
+}
+
+// Cookie dikirim otomatis bila alamat API satu origin dengan halaman (proxy Vite, nginx): "same-origin".
+// Bila BASE_URL berupa alamat lengkap (http...), browser menganggapnya lintas-origin dan cookie baru ikut dengan "include".
+// "include" mensyaratkan backend memakai cors({ origin: <alamat persis>, credentials: true }); origin "*" ditolak browser.
+const LINTAS_ORIGIN = BASE_URL.startsWith("http");
 
 function buatUrl(path: string, query?: Record<string, NilaiQuery>): string {
   const url = new URL(BASE_URL + path, window.location.origin);
@@ -40,6 +58,7 @@ export async function request<T>(metode: Metode, path: string, opsi: OpsiRequest
       headers,
       body: opsi.body !== undefined ? JSON.stringify(opsi.body) : undefined,
       signal: opsi.signal,
+      credentials: LINTAS_ORIGIN ? "include" : "same-origin", // kirim cookie refresh token
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;   // dibatalkan sengaja: jangan dibungkus
@@ -76,4 +95,12 @@ export async function request<T>(metode: Metode, path: string, opsi: OpsiRequest
     throw new ApiError("Server tidak mengirim JSON yang valid", res.status, "BAD_RESPONSE", [], requestId);
   }
   return json as T;     // SATU-SATUNYA titik kepercayaan: kita menganggap bentuknya sesuai kontrak OpenAPI
+}
+
+// Tukar cookie refresh token (dikirim otomatis oleh browser) dengan access token baru, lalu simpan di memori.
+// Versi sederhana hari Rabu; Kamis ditambah antrean agar beberapa 401 serentak hanya memicu satu penyegaran.
+export async function refreshSekali(): Promise<string> {
+  const body = await request<RefreshResponse>("POST", "/auth/refresh");
+  setAccessToken(body.data.accessToken);
+  return body.data.accessToken;
 }

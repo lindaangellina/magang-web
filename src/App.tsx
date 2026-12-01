@@ -1,43 +1,37 @@
-import { useState } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import styles from "./App.module.css";
-import { setAccessToken } from "./api/client";
-import type { Peserta } from "./api/types";
+import { useAuth } from "./auth/useAuth";
 import LayoutAplikasi from "./components/layout/LayoutAplikasi";
 import Halaman404 from "./pages/Halaman404";
 import HalamanDetailJurnal from "./pages/HalamanDetailJurnal";
+import HalamanGalatSesi from "./pages/HalamanGalatSesi";
 import HalamanJurnal from "./pages/HalamanJurnal";
 import HalamanLampiran from "./pages/HalamanLampiran";
 import HalamanLogin from "./pages/HalamanLogin";
+import HalamanMemeriksaSesi from "./pages/HalamanMemeriksaSesi";
 import HalamanProfil from "./pages/HalamanProfil";
 
-// SEMENTARA: siapa yang login masih disimpan di state App dan tokennya hanya di memori.
-// Reload membuat sesi hilang (diperbaiki Selasa sampai Rabu), dan penjaga rute yang rapi dibuat Kamis.
-// Pemeriksaan "belum login, arahkan ke /login" di bawah hanya mencegah halaman rusak karena tidak ada token.
+// Status login dimiliki AuthProvider (lihat src/auth). App hanya membaca dan memilih tampilan.
+// Penjaga rute yang lebih rapi (tujuan semula, peran) dibuat Kamis.
 export default function App() {
-  const [peserta, setPeserta] = useState<Peserta | null>(null);
+  const { auth } = useAuth();
 
-  function keluar() {
-    setAccessToken(null);
-    setPeserta(null); // rute di bawah otomatis mengarahkan ke /login
-  }
+  // Selama sesi belum diketahui, JANGAN memutuskan ke /login (nanti pengguna yang sudah login ikut kedip)
+  if (auth.status === "memeriksa") return <HalamanMemeriksaSesi />;
+  // Server bermasalah saat memeriksa: bukan "belum login"
+  if (auth.status === "galat") return <HalamanGalatSesi error={auth.error} />;
+
+  const sudahMasuk = auth.status === "masuk";
 
   return (
     <Routes>
-      {/* Sudah login: buka /login langsung diarahkan ke daftar jurnal */}
-      <Route
-        path="/login"
-        element={peserta === null ? <HalamanLogin onBerhasil={setPeserta} /> : <Navigate to="/jurnal" replace />}
-      />
+      {/* Sudah login: HalamanLogin sendiri mengalihkan ke daftar jurnal */}
+      <Route path="/login" element={<HalamanLogin />} />
 
       {/* Rute tanpa path = rute LAYOUT: membungkus rute-rute anaknya dengan header dan menu yang sama */}
-      <Route
-        element={
-          peserta === null ? <Navigate to="/login" replace /> : <LayoutAplikasi peserta={peserta} onKeluar={keluar} />
-        }
-      >
+      <Route element={sudahMasuk ? <LayoutAplikasi /> : <Navigate to="/login" replace />}>
         <Route index element={<Navigate to="/jurnal" replace />} />
-        <Route path="jurnal" element={<HalamanJurnal onSesiBerakhir={keluar} />} />
+        <Route path="jurnal" element={<HalamanJurnal />} />
         <Route path="jurnal/:id" element={<HalamanDetailJurnal />} />
         <Route path="jurnal/:id/lampiran/:nomor" element={<HalamanLampiran />} />
         <Route path="profil" element={<HalamanProfil />} />

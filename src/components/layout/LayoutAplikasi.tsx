@@ -1,21 +1,22 @@
 import { NavLink, Outlet } from "react-router";
-import type { Peserta } from "../../api/types";
 import appStyles from "../../App.module.css";
+import { useAuth } from "../../auth/useAuth";
 import { cx } from "../../utils/cx";
 import Button from "../ui/Button";
 import Header from "./Header";
 import styles from "./LayoutAplikasi.module.css";
 
-interface LayoutAplikasiProps {
-  peserta: Peserta;
-  onKeluar: () => void;
-}
-
 // Rute LAYOUT: membungkus semua halaman yang butuh header dan menu yang sama.
-export default function LayoutAplikasi({ peserta, onKeluar }: LayoutAplikasiProps) {
+// Identitas pengguna dibaca langsung dari AuthContext: tidak ada lagi prop yang dioper berlapis-lapis.
+export default function LayoutAplikasi() {
+  const { auth, keluar } = useAuth();
+
+  // Hanya dirender saat sudah masuk; guard ini menyempitkan tipe dan menutup jeda sesaat setelah keluar
+  if (auth.status !== "masuk") return null;
+
   return (
     <div className={appStyles.halaman}>
-      <Header judul="Jurnal Magang" namaPeserta={peserta.nama} />
+      <Header judul="Jurnal Magang" namaPeserta={auth.pengguna.nama} />
       <nav aria-label="Utama" className={styles.nav}>
         {/* NavLink: seperti Link, tetapi tahu apakah rutenya sedang aktif. Tidak memuat ulang halaman. */}
         <NavLink to="/jurnal" className={({ isActive }) => cx(styles.tautan, isActive && styles.aktif)}>
@@ -25,7 +26,7 @@ export default function LayoutAplikasi({ peserta, onKeluar }: LayoutAplikasiProp
           Profil
         </NavLink>
         <span className={styles.spasi} />
-        <Button variant="secondary" ukuran="sm" onClick={onKeluar}>
+        <Button variant="secondary" ukuran="sm" onClick={() => void keluar()}>
           Keluar
         </Button>
       </nav>

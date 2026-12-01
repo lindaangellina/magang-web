@@ -1,13 +1,18 @@
+import { Navigate } from "react-router";
 import appStyles from "../App.module.css";
-import type { Peserta } from "../api/types";
+import { ambilTujuan } from "../auth/tujuan";
+import { useAuth } from "../auth/useAuth";
 import FormLogin from "../components/auth/FormLogin";
 import Header from "../components/layout/Header";
 
-interface HalamanLoginProps {
-  onBerhasil: (peserta: Peserta) => void;
-}
+export default function HalamanLogin() {
+  const { auth } = useAuth();
 
-export default function HalamanLogin({ onBerhasil }: HalamanLoginProps) {
+  // Sudah login? Langsung ke tujuan, jangan tampilkan form
+  if (auth.status === "masuk") {
+    return <Navigate to={ambilTujuan()} replace />;
+  }
+
   return (
     <div className={appStyles.halaman}>
       <Header judul="Jurnal Magang" namaPeserta="Silakan login" />
@@ -16,7 +21,7 @@ export default function HalamanLogin({ onBerhasil }: HalamanLoginProps) {
           <h2 id="judul-login" className={appStyles.judulDaftar}>
             Login
           </h2>
-          <FormLogin onBerhasil={onBerhasil} />
+          <FormLogin />
         </section>
       </main>
     </div>

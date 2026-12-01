@@ -852,3 +852,38 @@ Tiga langkah pencegahan XSS (Minggu 18):
 - `npm run api:types` dijalankan ulang: `LoginResponse` tidak lagi punya `refreshToken`. Kode frontend hanya memakai `accessToken` dan `peserta`, jadi build dan lint tetap bersih.
 - Token akses tetap di memori (`client.ts`). Karena itu reload masih mengembalikan ke `/login`; pemulihan sesi lewat `/auth/refresh` dibuat pada langkah berikutnya.
 - Detail implementasi cookie di backend ada di README `api-magang`.
+
+## Minggu 20 Rabu: AuthContext, login, dan pemulihan sesi
+
+Urutan pembungkus di `main.tsx`: `StrictMode` > `BrowserRouter` > `AuthProvider` > `App`.
+
+### Empat keadaan auth
+
+| Status | Artinya | Tampilan |
+|---|---|---|
+| `memeriksa` | Baru dibuka, belum tahu ada sesi atau tidak | "Memeriksa sesi..." |
+| `keluar` | Tidak ada sesi | Dialihkan ke `/login` |
+| `masuk` | Ada sesi, membawa `pengguna` | Aplikasi |
+| `galat` | Gagal memeriksa (server mati/jaringan putus) | Pesan dan tombol "Muat ulang" |
+
+Pemulihan sesi: `POST /auth/refresh` (cookie ikut otomatis), lalu `GET /me`. Respons 401 berarti `keluar`; kegagalan lain menjadi `galat`.
+
+### Soal 1: `useAuth` di luar Provider
+
+Pesan error: `useAuth harus dipakai di dalam AuthProvider`. Hook sengaja melempar error karena lupa memasang Provider adalah kesalahan pemrogram. Kalau diam-diam mengembalikan `null`, aplikasi tetap jalan tetapi salah dan bug-nya sulit dilacak.
+
+### Soal 5: `galat` dibedakan dari `keluar`
+
+Server mati tidak berarti pengguna belum login, cookie sesinya masih sah. Kalau dianggap `keluar`, pengguna dilempar ke login padahal sesinya aman.
+
+### Soal 7: identitas nilai context
+
+Tanpa `useMemo` dan `useCallback`, nilai context berupa objek baru di setiap render, sehingga semua konsumen ikut render ulang. Di Profiler, saat `AuthProvider` dirender ulang tiap 1 detik tanpa perubahan `auth`: tanpa memo (9 commit) `App` sampai kartu jurnal ikut ter-render, dengan memo (12 commit) hanya `AuthProvider` dan `Context.Provider` yang ter-render. Kesimpulanku: menjaga identitas nilai mencegah render ulang seluruh pohon konsumen.
+
+### Soal 8
+
+Context cocok untuk data yang dipakai banyak komponen di berbagai kedalaman dan jarang berubah, seperti status login, karena tidak perlu dioper lewat props berlapis. Context kurang cocok untuk state yang sering berubah, sebab setiap perubahan membuat semua konsumen render ulang. Status auth butuh empat keadaan karena "belum tahu", "tidak ada sesi", "ada sesi", dan "gagal memeriksa" tidak bisa diwakili satu boolean. Dengan boolean, pengguna yang sebenarnya login akan sekejap dilempar ke login saat aplikasi baru dibuka, dan server mati terbaca sebagai belum login. Dengan union, tiap keadaan membawa datanya sendiri sehingga keadaan mustahil tidak bisa ditulis.
+
+### Catatan sementara
+
+- Access token kedaluwarsa dalam 15 menit. Penyegaran otomatis saat 401 dibuat Kamis; hari ini pengguna memilih "Login kembali".

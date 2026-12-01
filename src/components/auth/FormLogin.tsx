@@ -1,19 +1,14 @@
 import { useRef, useState } from "react";
 import type { ChangeEventHandler, FormEventHandler } from "react";
-import { login } from "../../api/auth";
 import { keApiError } from "../../api/errors";
 import { pesanUntukLogin, teksKodeLaporan } from "../../api/pesan";
-import type { Peserta } from "../../api/types";
+import { useAuth } from "../../auth/useAuth";
 import { detailKeErrorsLogin } from "../../utils/detailError";
 import { validasiFormLogin } from "../../utils/validasiLogin";
 import type { FormLoginErrors, FormLoginState } from "../../utils/validasiLogin";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
 import styles from "../ui/Form.module.css";
-
-interface FormLoginProps {
-  onBerhasil: (peserta: Peserta) => void;
-}
 
 // Satu union menggantikan boolean "sedangMengirim" + "pesanError" yang bisa saling bertentangan
 type StatusKirim =
@@ -23,7 +18,8 @@ type StatusKirim =
 
 const NILAI_AWAL: FormLoginState = { email: "", password: "" };
 
-export default function FormLogin({ onBerhasil }: FormLoginProps) {
+export default function FormLogin() {
+  const { masuk } = useAuth();
   const [nilai, setNilai] = useState<FormLoginState>(NILAI_AWAL);
   const [errors, setErrors] = useState<FormLoginErrors>({});
   const [kirim, setKirim] = useState<StatusKirim>({ status: "diam" });
@@ -55,8 +51,9 @@ export default function FormLogin({ onBerhasil }: FormLoginProps) {
 
     setKirim({ status: "mengirim" });
     try {
-      const peserta = await login(nilai.email.trim(), nilai.password);
-      onBerhasil(peserta); // setelah ini form dilepas oleh App: jangan set state lagi di sini
+      await masuk(nilai.email.trim().toLowerCase(), nilai.password);
+      // Sukses: status auth berubah menjadi "masuk", HalamanLogin mengalihkan dan form dilepas.
+      // Jangan set state lagi di sini (dan jangan memanggil navigate: satu sumber kebenaran, yaitu status auth)
     } catch (err) {
       const error = keApiError(err);
       // Hanya 422 yang punya detail per kolom; selain itu satu pesan umum dari pesanUntukLogin

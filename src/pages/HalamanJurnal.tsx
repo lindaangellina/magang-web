@@ -1,12 +1,10 @@
 import { useSearchParams } from "react-router";
+import { useAuth } from "../auth/useAuth";
 import JurnalSaya from "../components/jurnal/JurnalSaya";
 import { bacaHalaman } from "../utils/parameterUrl";
 
-interface HalamanJurnalProps {
-  onSesiBerakhir: () => void;
-}
-
-export default function HalamanJurnal({ onSesiBerakhir }: HalamanJurnalProps) {
+export default function HalamanJurnal() {
+  const { keluar } = useAuth();
   // Nomor halaman hidup di URL (?halaman=N): reload, tombol Back, dan tautan yang dibagikan tetap benar.
   const [params, setParams] = useSearchParams();
   const halaman = bacaHalaman(params.get("halaman")); // tidak valid menjadi 1: jangan percaya URL
@@ -15,5 +13,5 @@ export default function HalamanJurnal({ onSesiBerakhir }: HalamanJurnalProps) {
     setParams({ halaman: String(nomor) });
   }
 
-  return <JurnalSaya halaman={halaman} onUbahHalaman={ubahHalaman} onSesiBerakhir={onSesiBerakhir} />;
+  return <JurnalSaya halaman={halaman} onUbahHalaman={ubahHalaman} onSesiBerakhir={() => void keluar()} />;
 }
