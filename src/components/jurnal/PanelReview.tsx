@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEventHandler, FormEventHandler } from "react";
 import type { Jurnal, StatusReview } from "../../api/types";
 import type { ReviewJurnal } from "../../types/jurnal";
@@ -12,9 +12,12 @@ interface PanelReviewProps {
   jurnal: Jurnal;
   onSimpan: (review: ReviewJurnal) => void; // peristiwa NAIK: panel hanya memberi kabar
   onBatal: () => void;
+  errorServer?: string; // pesan penolakan dari server (mis. 422), ditampilkan di kolom catatan
+  mengirim?: boolean; // permintaan sedang berjalan: tombol dimatikan agar tidak terkirim dua kali
+  onUbah?: () => void; // catatan mulai diedit: induk menghapus pesan server yang lama
 }
 
-export default function PanelReview({ id, jurnal, onSimpan, onBatal }: PanelReviewProps) {
+export default function PanelReview({ id, jurnal, onSimpan, onBatal, errorServer, mengirim = false, onUbah }: PanelReviewProps) {
   // Hanya nilai AWAL dari catatan yang ada. Panel dibuat baru setiap dibuka, jadi tidak perlu disinkronkan lagi.
   const [catatan, setCatatan] = useState(jurnal.catatanMentor ?? "");
   const [error, setError] = useState<string | undefined>(undefined);
@@ -27,7 +30,15 @@ export default function PanelReview({ id, jurnal, onSimpan, onBatal }: PanelRevi
   const ubah: ChangeEventHandler<HTMLTextAreaElement> = (e) => {
     setCatatan(e.target.value);
     setError(undefined); // hapus error saat kolom mulai diedit
+    onUbah?.();
   };
+
+  const pesanError = error ?? errorServer; // kesalahan klien didahulukan; bila tidak ada, pesan dari server
+
+  // Server menolak: arahkan fokus ke kolom catatan (sama seperti kesalahan dari validasi klien)
+  useEffect(() => {
+    if (errorServer !== undefined) catatanRef.current?.focus();
+  }, [errorServer]);
 
   function simpan(status: StatusReview) {
     const pesan = validasiReview(status, catatan); // aturan yang sama dengan API
@@ -57,23 +68,23 @@ export default function PanelReview({ id, jurnal, onSimpan, onBatal }: PanelRevi
           rows={3}
           value={catatan}
           onChange={ubah}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${idPetunjuk} ${idError}` : idPetunjuk}
+          aria-invalid={pesanError ? true : undefined}
+          aria-describedby={pesanError ? `${idPetunjuk} ${idError}` : idPetunjuk}
         />
         <p id={idPetunjuk} className={styles.petunjuk}>
           Wajib minimal 5 karakter untuk menandai sudah direview. Opsional jika dikembalikan ke belum.
         </p>
-        {error && (
+        {pesanError && (
           <p id={idError} className={formStyles.error} role="alert">
-            {error}
+            {pesanError}
           </p>
         )}
       </div>
       <div className={formStyles.aksi}>
-        <Button type="submit" ukuran="sm">
-          Tandai sudah direview
+        <Button type="submit" ukuran="sm" disabled={mengirim}>
+          {mengirim ? "Menyimpan..." : "Tandai sudah direview"}
         </Button>
-        <Button variant="secondary" ukuran="sm" onClick={() => simpan("belum")}>
+        <Button variant="secondary" ukuran="sm" disabled={mengirim} onClick={() => simpan("belum")}>
           Kembalikan ke belum
         </Button>
         <Button variant="secondary" ukuran="sm" onClick={onBatal}>

@@ -35,6 +35,13 @@ export function detailKeErrors(detail: readonly FieldError[]): { kolom: FormJurn
   return petakanDetail(detail, KOLOM_JURNAL);
 }
 
+const KOLOM_REVIEW: readonly "catatan"[] = ["catatan"];
+
+// Error 422 dari PATCH /jurnal/{id}/review: field "catatan" ditampilkan di kolom catatan
+export function detailKeErrorsReview(detail: readonly FieldError[]) {
+  return petakanDetail(detail, KOLOM_REVIEW);
+}
+
 export function detailKeErrorsLogin(detail: readonly FieldError[]) {
   return petakanDetail(detail, KOLOM_LOGIN);
 }

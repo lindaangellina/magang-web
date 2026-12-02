@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ambilSemuaJurnal } from "../api/jurnal";
 import { keApiError } from "../api/errors";
 import type { ApiError } from "../api/errors";
+import type { StatusReview } from "../api/types";
 import type { StatusPermintaan } from "./status";
 
 type HasilJurnal = Awaited<ReturnType<typeof ambilSemuaJurnal>>;
@@ -12,32 +13,27 @@ type Selesai =
   | { kunci: string; status: "berhasil"; data: HasilJurnal }
   | { kunci: string; status: "gagal"; error: ApiError };
 
-export function useJurnalMentor(halaman: number) {
-  // versi: dinaikkan untuk memuat ulang, sehingga tombol "Coba lagi" bisa memicu efek tanpa mengubah halaman.
-  const [versi, setVersi] = useState(0);
+// Pola yang sama dengan useJurnalSaya, ditambah filter status (status === undefined berarti semua)
+export function useJurnalMentor(halaman: number, status: StatusReview | undefined) {
+  const [versi, setVersi] = useState(0); // dinaikkan untuk memuat ulang (setelah review, atau "Coba lagi")
   const [selesai, setSelesai] = useState<Selesai | null>(null);
 
-  // kunci: identitas permintaan saat ini, supaya hasil lama tidak pernah dianggap hasil untuk permintaan baru.
-  const kunci = `${halaman}:${versi}`;
+  // Identitas permintaan: halaman, filter, dan versi. Hasil lama tidak pernah dianggap hasil permintaan baru.
+  const kunci = `${halaman}:${status ?? "semua"}:${versi}`;
 
   useEffect(() => {
-    // AbortController: membuat permintaan bisa dibatalkan, supaya jawaban lama yang lambat tidak menimpa data baru.
-    const pengendali = new AbortController();
+    const pengendali = new AbortController(); // jawaban lama yang lambat tidak boleh menimpa data baru
 
-    ambilSemuaJurnal({ halaman, signal: pengendali.signal })
+    ambilSemuaJurnal({ halaman, status, signal: pengendali.signal })
       .then((data) => setSelesai({ kunci, status: "berhasil", data }))
       .catch((err: unknown) => {
-        // signal.aborted: pembatalan sengaja bukan kegagalan sungguhan, jadi jangan ditampilkan sebagai error.
-        if (pengendali.signal.aborted) return;
+        if (pengendali.signal.aborted) return; // pembatalan sengaja bukan kegagalan
         setSelesai({ kunci, status: "gagal", error: keApiError(err) });
       });
 
-    // Cleanup: batalkan permintaan lama setiap kali efek berjalan ulang atau komponen dilepas.
     return () => pengendali.abort();
-  }, [halaman, kunci]);
+  }, [halaman, status, kunci]);
 
-  // Status turunan: "memuat" dihitung dari data lain (bukan disimpan), karena jika hasil tersimpan bukan
-  // untuk permintaan saat ini berarti permintaan saat ini masih berjalan, dan ini menghindari setState sinkron di efek.
   const hasil: StatusPermintaan<HasilJurnal> =
     selesai !== null && selesai.kunci === kunci ? selesai : { status: "memuat" };
 

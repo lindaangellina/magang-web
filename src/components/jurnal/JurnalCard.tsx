@@ -14,7 +14,7 @@ interface JurnalCardProps {
   jurnal: Jurnal;
   variasi?: "normal" | "padat"; // padat: hanya tanggal, status, dan kegiatan
   onHapus?: (id: number) => void; // opsional: tombol hanya muncul jika fungsinya diberikan
-  onReview?: (id: number, review: ReviewJurnal) => void; // hanya diberikan saat mode mentor
+  onReview?: (id: number, review: ReviewJurnal) => Promise<string | null>; // hanya mode mentor; null = berhasil, teks = pesan error untuk kolom catatan
   denganTautan?: boolean; // judul kegiatan menjadi tautan ke /jurnal/:id (dimatikan di halaman detail itu sendiri)
 }
 
@@ -23,6 +23,8 @@ export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onRevi
   const [terbuka, setTerbuka] = useState(false); // detail (hambatan, lampiran)
   const [konfirmasiHapus, setKonfirmasiHapus] = useState(false); // konfirmasi hapus dua langkah
   const [panelReviewTerbuka, setPanelReviewTerbuka] = useState(false);
+  const [errorReview, setErrorReview] = useState<string | undefined>(undefined); // pesan dari server (mis. 422), tampil di kolom catatan
+  const [mengirimReview, setMengirimReview] = useState(false);
   const idDetail = useId();
   const idPanel = useId();
 
@@ -32,9 +34,15 @@ export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onRevi
   // Data turunan (bukan state): tombol detail hanya perlu ada kalau ada yang bisa ditampilkan
   const adaDetail = Boolean(jurnal.hambatan) || lampiran.length > 0;
 
-  function simpanReview(review: ReviewJurnal) {
-    onReview?.(jurnal.id, review);
-    setPanelReviewTerbuka(false);
+  // Panel ditutup HANYA bila server menerima; kalau ditolak, panel tetap terbuka dengan pesan di kolom catatan
+  async function simpanReview(review: ReviewJurnal) {
+    if (onReview === undefined) return;
+    setMengirimReview(true);
+    setErrorReview(undefined);
+    const pesan = await onReview(jurnal.id, review);
+    setMengirimReview(false);
+    if (pesan === null) setPanelReviewTerbuka(false);
+    else setErrorReview(pesan);
   }
 
   return (
@@ -135,7 +143,15 @@ export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onRevi
           )}
 
           {onReview && panelReviewTerbuka && (
-            <PanelReview id={idPanel} jurnal={jurnal} onSimpan={simpanReview} onBatal={() => setPanelReviewTerbuka(false)} />
+            <PanelReview
+              id={idPanel}
+              jurnal={jurnal}
+              onSimpan={(review) => void simpanReview(review)}
+              onBatal={() => setPanelReviewTerbuka(false)}
+              errorServer={errorReview}
+              mengirim={mengirimReview}
+              onUbah={() => setErrorReview(undefined)}
+            />
           )}
         </>
       )}

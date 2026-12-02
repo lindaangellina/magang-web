@@ -1,4 +1,5 @@
 // src/utils/parameterUrl.ts
+import type { FilterStatus } from "../types/jurnal";
 // URL adalah INPUT dari luar, sama seperti body request: isinya bisa apa saja.
 // Fungsi MURNI ini mengubah teks dari URL menjadi bilangan bulat positif, atau null bila tidak valid.
 // Batasnya sengaja sama dengan backend (IdParamDto: maks 2147483647, ListQueryDto: page maks 1000000).
@@ -15,4 +16,12 @@ export function bacaBilanganPositif(mentah: string | null | undefined, maks: num
 // Nomor halaman yang tidak valid atau tidak ada dianggap halaman 1 (tidak perlu layar error)
 export function bacaHalaman(mentah: string | null): number {
   return bacaBilanganPositif(mentah, MAKS_HALAMAN) ?? 1;
+}
+
+// Filter status review dari URL (?status=belum): selain "belum" dan "sudah" dianggap "semua".
+// Tanpa as: hasil perbandingan sudah menyempit sendiri ke literal yang benar.
+export function bacaFilterStatus(mentah: string | null): FilterStatus {
+  if (mentah === "belum") return "belum";
+  if (mentah === "sudah") return "sudah";
+  return "semua";
 }

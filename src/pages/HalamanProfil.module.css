@@ -1,0 +1,18 @@
+.daftar {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 1rem;
+  background: var(--warna-permukaan);
+  border: 1px solid var(--warna-garis);
+  border-radius: var(--jari-jari);
+}
+
+.daftar dt {
+  font-weight: 700;
+}
+
+.daftar dd {
+  margin: 0;
+}

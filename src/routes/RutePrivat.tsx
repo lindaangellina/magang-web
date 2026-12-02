@@ -17,8 +17,15 @@ export default function RutePrivat() {
       return <HalamanGalatSesi error={auth.error} />; // server bermasalah, BUKAN belum login: tawarkan "Muat ulang"
 
     case "keluar":
-      // Ingat halaman yang dituju (termasuk ?halaman=2) agar bisa kembali setelah login
-      return <Navigate to="/login" replace state={{ dari: lokasi.pathname + lokasi.search }} />;
+      // Ingat halaman yang dituju (termasuk ?halaman=2) agar bisa kembali setelah login.
+      // Kecuali pengguna sendiri menekan Keluar: akun berikutnya yang login di komputer ini tidak boleh mewarisi halaman akun sebelumnya.
+      return (
+        <Navigate
+          to="/login"
+          replace
+          state={auth.alasan === "keluar" ? undefined : { dari: lokasi.pathname + lokasi.search }}
+        />
+      );
 
     case "masuk":
       return <Outlet />;

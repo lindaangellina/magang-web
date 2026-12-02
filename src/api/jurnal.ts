@@ -1,6 +1,6 @@
 // src/api/jurnal.ts
 import { request } from "./client";
-import type { JurnalBaru, JurnalListResponse, JurnalResponse } from "./types";
+import type { JurnalBaru, JurnalListResponse, JurnalResponse, ReviewJurnalRequest, StatusReview } from "./types";
 
 interface OpsiDaftar {
   halaman?: number;
@@ -27,11 +27,23 @@ export async function ambilJurnal(id: number, signal?: AbortSignal) {
   return body.data;
 }
 
+interface OpsiDaftarMentor extends OpsiDaftar {
+  status?: StatusReview; // tidak diisi = semua status
+}
+
 // GET /jurnal: semua jurnal, HANYA untuk mentor. Peserta mendapat 403 FORBIDDEN dari server.
-export async function ambilSemuaJurnal({ halaman, signal }: OpsiDaftar = {}) {
+export async function ambilSemuaJurnal({ halaman, status, signal }: OpsiDaftarMentor = {}) {
   const body = await request<JurnalListResponse>("GET", "/jurnal", {
-    query: { page: halaman, limit: 5 },
+    query: { page: halaman, limit: 5, statusReview: status },
     signal,
   });
   return { daftar: body.data, meta: body.meta };
+}
+
+// PATCH /jurnal/{id}/review: "sudah" WAJIB bercatatan (5 sampai 2000 karakter, kalau tidak 422); "belum" tanpa catatan.
+export async function reviewJurnal(id: number, status: StatusReview, catatan: string | null) {
+  const isi: ReviewJurnalRequest =
+    status === "sudah" ? { statusReview: "sudah", catatan: catatan ?? "" } : { statusReview: "belum" };
+  const body = await request<JurnalResponse>("PATCH", `/jurnal/${id}/review`, { body: isi });
+  return body.data;
 }

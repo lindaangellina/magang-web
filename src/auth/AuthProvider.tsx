@@ -29,7 +29,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   // 2. Bila klien API menyatakan sesi berakhir (penyegaran gagal 401), status di sini ikut berubah
   useEffect(() => {
-    setSesiBerakhirHandler(() => setAuth({ status: "keluar" }));
+    setSesiBerakhirHandler(() => setAuth({ status: "keluar", alasan: "sesi-berakhir" }));
     return () => setSesiBerakhirHandler(null);
   }, []);
 
@@ -45,7 +45,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       // Walau server gagal dihubungi, sesi di klien tetap diakhiri
     }
     setAccessToken(null);
-    setAuth({ status: "keluar" });
+    setAuth({ status: "keluar", alasan: "keluar" });
   }, []);
 
   // Identitas nilai dijaga: tanpa useMemo, objek baru dibuat di setiap render

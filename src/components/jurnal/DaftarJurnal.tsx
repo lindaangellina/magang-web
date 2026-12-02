@@ -8,7 +8,7 @@ interface DaftarJurnalProps {
   jurnal: readonly Jurnal[]; // readonly: komponen ini hanya membaca; urutannya ditentukan pemanggil
   variasi?: "normal" | "padat";
   onHapus?: (id: number) => void;
-  onReview?: (id: number, review: ReviewJurnal) => void;
+  onReview?: (id: number, review: ReviewJurnal) => Promise<string | null>; // null = berhasil; teks = pesan error untuk kolom catatan
   pesanKosong?: string; // teks saat tidak ada jurnal yang ditampilkan
   denganTautan?: boolean; // judul tiap kartu menjadi tautan ke halaman detail
 }

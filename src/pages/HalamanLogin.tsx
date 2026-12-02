@@ -4,6 +4,7 @@ import { ambilTujuan } from "../auth/tujuan";
 import { useAuth } from "../auth/useAuth";
 import FormLogin from "../components/auth/FormLogin";
 import Header from "../components/layout/Header";
+import Alert from "../components/ui/Alert";
 import HalamanMemeriksaSesi from "./HalamanMemeriksaSesi";
 
 export default function HalamanLogin() {
@@ -26,6 +27,10 @@ export default function HalamanLogin() {
           <h2 id="judul-login" className={appStyles.judulDaftar}>
             Login
           </h2>
+          {/* Hanya saat sesi berakhir di tengah pemakaian (penyegaran gagal 401), bukan saat pengguna menekan Keluar */}
+          {auth.status === "keluar" && auth.alasan === "sesi-berakhir" && (
+            <Alert tipe="info">Sesimu berakhir, silakan login kembali.</Alert>
+          )}
           <FormLogin />
         </section>
       </main>

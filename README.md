@@ -986,3 +986,88 @@ Sebagai peserta, `GET /api/v1/jurnal` dijawab `403` dengan kode `FORBIDDEN` dan 
 
 - `RutePrivat` menyimpan `pathname + search` di `state` router, jadi `?halaman=2` ikut kembali setelah login.
 - `HalamanLogin` menampilkan layar tunggu saat `memeriksa` supaya form tidak berkedip bagi pengguna yang sudah login.
+
+## Autentikasi di Frontend (Minggu 20)
+
+Aplikasi ini sekarang punya sesi login sungguhan. Access token (15 menit) hanya disimpan di variabel memori `client.ts`. Refresh token (7 hari) hanya ada di cookie `httpOnly`, jadi tidak bisa dibaca JavaScript. `client.ts` tidak tahu apa-apa soal React: kalau sesi berakhir, ia hanya memanggil handler yang didaftarkan `AuthProvider`.
+
+### Alur login, refresh, dan logout
+
+```mermaid
+sequenceDiagram
+    participant U as Pengguna
+    participant A as AuthProvider
+    participant K as client.ts
+    participant S as Server
+    Note over U,S: Login
+    U->>A: masuk(email, password)
+    A->>K: login()
+    K->>S: POST /auth/login
+    S-->>K: accessToken di body, refresh token di cookie httpOnly
+    K->>K: accessToken disimpan di memori
+    A->>A: status = masuk
+    Note over U,S: Access token habis
+    K->>S: GET /me/jurnal
+    S-->>K: 401 TOKEN_EXPIRED
+    K->>S: POST /auth/refresh (cookie ikut otomatis)
+    S-->>K: accessToken baru
+    K->>S: GET /me/jurnal diulang satu kali
+    S-->>K: 200
+    Note over K,S: Refresh juga gagal 401
+    K->>A: handler sesi berakhir
+    A->>A: status = keluar, diarahkan ke /login
+    Note over U,S: Logout
+    U->>A: keluar()
+    A->>K: logout()
+    K->>S: POST /auth/logout
+    S-->>K: 204, cookie dihapus
+    K->>K: accessToken = null
+    A->>A: status = keluar
+```
+
+Saat aplikasi dibuka, `AuthProvider` memulihkan sesi dengan `POST /auth/refresh` lalu `GET /me`. Selama itu statusnya `memeriksa`, jadi pengguna yang sudah login tidak sempat terlempar ke halaman login. Statusnya ada empat: `memeriksa`, `keluar`, `masuk`, dan `galat` (server tidak bisa dihubungi).
+
+### Akun uji
+
+Akun untuk pengembangan lokal saja. Role mentor diberikan manual di database:
+
+```sql
+UPDATE peserta SET role = 'mentor' WHERE email = 'tes.mentor01@mail.com';
+```
+
+| Role | Email | Password |
+|---|---|---|
+| peserta | `ling@mail.com` | `harirabu123` |
+| mentor | `tes.mentor01@mail.com` | `mentorbaru123` |
+
+### Cara menguji penyegaran token (umur 10 detik)
+
+1. Ubah `JWT_ACCESS_EXPIRES_IN=10s` di `.env` backend, lalu restart. Di DevTools > Network, centang Preserve log.
+2. Login, tunggu lebih dari 10 detik, lalu pindah menu. Di Network terlihat `GET /me/jurnal` 401, `POST /auth/refresh` 200, lalu `GET /me/jurnal` 200, dan halaman tetap menampilkan data.
+3. Untuk single-flight: muat ulang, tunggu lebih dari 10 detik, lalu di Console jalankan `const m = await import("/src/api/jurnal.ts")` dan `await Promise.all(Array.from({length: 5}, () => m.ambilJurnalSaya()))`. Hasilnya 5 permintaan 401, **satu** `POST /auth/refresh`, lalu 5 permintaan ulang 200.
+4. Hapus cookie `refreshToken` di Application, tunggu lebih dari 10 detik, lalu pindah menu. Aplikasi mengarah ke `/login` dengan pesan "Sesimu berakhir, silakan login kembali."
+5. Kembalikan `JWT_ACCESS_EXPIRES_IN=15m`.
+
+### Keputusan desain
+
+- `refreshSekali` memakai `kirim`, bukan `request`. Kalau memakai `request`, penyegaran yang gagal bisa memicu penyegaran lagi tanpa henti.
+- Hanya `TOKEN_EXPIRED` yang memicu penyegaran. Kalau tokennya memang tidak ada (`UNAUTHORIZED`), penyegaran tidak akan menolong. Permintaan diulang satu kali saja.
+- Penyegaran dibuat single-flight: Promise-nya disimpan dan dipakai bersama. Tanpa itu, 5 permintaan serentak memicu 5 refresh (sudah kubuktikan), dan di sistem yang merotasi token sebagian bisa gagal.
+- Hanya 401 saat refresh yang mengakhiri sesi. Jaringan putus atau server mati tidak membuat pengguna keluar.
+- Status `galat` dipisah dari `keluar`, karena server mati tidak berarti pengguna belum login.
+- Nilai context dijaga `useMemo` dan `useCallback`, supaya render ulang provider tidak membuat semua konsumen ikut render (sudah kuukur di Profiler).
+- `ambilTujuan` hanya menerima path internal, supaya redirect setelah login tidak bisa dipakai untuk open redirect.
+- Kalau pengguna menekan Keluar, halaman asal tidak diingat, supaya akun berikutnya tidak mewarisi halaman akun sebelumnya.
+- Halaman dan filter ada di URL dan selalu divalidasi, karena URL bisa diisi apa saja.
+- `RuteRole` dan menu per role hanya soal pengalaman pengguna. Yang menjaga data adalah server: `GET /jurnal` sebagai peserta tetap 403 `FORBIDDEN`.
+
+### Opsi penyimpanan token
+
+| Opsi | Bisa dibaca JavaScript (XSS)? | Dikirim otomatis (risiko CSRF)? | Bertahan setelah reload? | Dipakai? |
+|---|---|---|---|---|
+| `localStorage` | Ya | Tidak | Ya | Tidak. Token bisa dicuri skrip, sudah kucoba di eksperimen Selasa |
+| `sessionStorage` | Ya | Tidak | Hanya per tab | Tidak |
+| Memori (variabel) | Sulit, hilang saat reload | Tidak | Tidak | Ya, untuk access token |
+| Cookie `httpOnly` | Tidak | Ya, dibatasi `SameSite=Strict` dan `Path=/api/v1/auth` | Ya | Ya, untuk refresh token |
+
+`httpOnly` tidak membuat XSS jadi aman, karena skrip jahat tetap bisa memanggil API atas nama pengguna selama halaman terbuka. Yang dikurangi adalah token yang dicuri lalu dipakai dari mesin lain.

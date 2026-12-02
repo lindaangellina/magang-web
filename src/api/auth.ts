@@ -9,8 +9,8 @@ export async function login(email: string, password: string): Promise<Peserta> {
   return body.data.peserta;
 }
 
-export async function ambilProfil(): Promise<Peserta> {
-  const body = await request<PesertaResponse>("GET", "/me");
+export async function ambilProfil(signal?: AbortSignal): Promise<Peserta> {
+  const body = await request<PesertaResponse>("GET", "/me", { signal });
   return body.data;
 }
 
