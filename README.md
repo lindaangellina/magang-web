@@ -1071,3 +1071,41 @@ UPDATE peserta SET role = 'mentor' WHERE email = 'tes.mentor01@mail.com';
 | Cookie `httpOnly` | Tidak | Ya, dibatasi `SameSite=Strict` dan `Path=/api/v1/auth` | Ya | Ya, untuk refresh token |
 
 `httpOnly` tidak membuat XSS jadi aman, karena skrip jahat tetap bisa memanggil API atas nama pengguna selama halaman terbuka. Yang dikurangi adalah token yang dicuri lalu dipakai dari mesin lain.
+
+## Minggu 21 Senin: TanStack Query
+
+### Yang berubah
+| | Sebelum (Minggu 19) | Sesudah |
+|---|---|---|
+| `useJurnalSaya.ts` | 47 baris: `useEffect`, `AbortController`, kunci permintaan, union status, state `versi` | 11 baris: satu `useQuery` |
+| Status di layar | `hasil.status`: memuat, berhasil, gagal | `query.status`: pending, success, error |
+| Tombol "Coba lagi" | `muatUlang` (menaikkan `versi`) | `query.refetch()` |
+| Setelah jurnal tersimpan | `muatUlang()` | `invalidateQueries({ queryKey: ["jurnal"] })` |
+
+Yang tidak perlu ditulis lagi: pembatalan permintaan (`signal` diberikan otomatis), pengaman race condition (diganti `queryKey`), union status buatan sendiri, dan state `versi`. Klien API Minggu 19 dan autentikasi Minggu 20 tidak berubah; `ambilJurnalSaya` menjadi `queryFn`.
+
+### Keputusan desain
+- **`queryKey: ["jurnal", "saya", { halaman }]`**: tiap halaman punya entri cache sendiri.
+- **Retry membedakan jenis galat.** 4xx (401, 403, 404, 422) tidak diulang karena hasilnya sama; jaringan putus dan 5xx diulang maksimal 2 kali. Penyegaran token tetap di `client.ts`, bukan tugas retry.
+- **`Register.defaultError = ApiError`** (`src/lib/react-query.d.ts`): `query.error` bertipe `ApiError`, jadi `pesanUntukPengguna(query.error)` tidak perlu `as`.
+- **`placeholderData: keepPreviousData`**: saat pindah halaman, data lama tetap tampil selagi data baru dimuat.
+- **Simpan jurnal memakai `invalidateQueries`.** Tanpa itu, halaman 1 yang masih segar (`staleTime` 30 detik) tampil tanpa jurnal baru.
+- Hook lain (`useJurnal`, `useJurnalMentor`, `useProfilSaya`) belum diganti; diganti bertahap.
+- **Catatan:** cache belum dibersihkan saat logout, ditangani Selasa.
+
+### Jawaban Soal 7
+`status` menjawab "apakah kita punya data?" (pending, error, success), sedangkan `fetchStatus` menjawab "apakah sedang bertanya ke server?" (fetching, paused, idle). Keduanya bebas dikombinasikan. Contoh `success` + `fetching`: halaman jurnal yang sudah di cache tampil, tetapi sudah basi (lewat `staleTime` 30 detik), sehingga saat aku kembali ke halaman atau tab itu data diambil ulang di latar belakang dan data lama tetap terbaca dengan tulisan "Memperbarui...". Menyalin data server ke `useState` bermasalah karena ada dua sumber kebenaran yang bisa berbeda: salinannya tidak tahu kapan data di server berubah. Aku juga harus menulis sendiri pembatalan, race condition, cache, dan coba ulang, padahal itu sudah ditangani TanStack Query.
+
+### Catatan eksperimen (Devtools dan Network)
+
+| Soal | Yang kulihat |
+|---|---|
+| 3 | Entri `["jurnal","saya",{"halaman":1}]` berstatus `success` dan `fetchStatus: "idle"`, fresh selama 30 detik, lalu stale. Pindah halaman menambah entri `{"halaman":2}`. `gcTime` 300000 (5 menit). |
+| 4a | Kembali ke tab setelah lebih dari 30 detik memicu 1 request `me/jurnal` otomatis. Pernah kebetulan token kedaluwarsa: 401, `refresh` 200, lalu request diulang 200, dan query hanya melihat sukses. Tulisan "Memperbarui..." tidak sempat terlihat karena request hanya ratusan milidetik. |
+| 4b | Profil lalu kembali ke `/jurnal`: tidak ada kedip "Memuat...", daftar langsung tampil dari cache. |
+| 4c | Backend mati, halaman belum di cache: 3 request 502 (1 awal + 2 ulang), lalu pesan galat dengan tombol "Coba lagi". |
+| 4d | Backend mati, halaman di cache sudah basi: jurnal lama sempat tampil, lalu diganti pesan galat. Gagal mengambil ulang tetap membuat `status` menjadi `error` walau data lama ada. |
+| 5 | Dua komponen memanggil `useJurnalSaya(1)`, tetapi hanya 1 request `me/jurnal` yang selesai (deduplikasi). Baris `(canceled)` adalah artefak StrictMode di mode dev. |
+| 6 | Dengan kebijakanku: 1 request 403, langsung `error`. Tanpa kebijakan (bawaan): 4 request 403 dengan jeda sekitar 1, 2, dan 4 detik, sehingga tertahan di `pending` sekitar 7 detik. |
+
+Pelajaran dari 4d: kalau pengambilan ulang gagal, `query.data` masih ada, hanya `status`-nya `error`. `query.isRefetchError` bisa dipakai untuk tetap menampilkan data lama dengan peringatan, bukan menggantinya dengan pesan galat. Itu belum kuterapkan karena di luar tugas Senin.

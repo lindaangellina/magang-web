@@ -1,4 +1,5 @@
 // src/components/jurnal/JurnalSaya.tsx
+import { useQueryClient } from "@tanstack/react-query";
 import { adalahSesiBerakhir } from "../../api/errors";
 import { pesanUntukPengguna, teksKodeLaporan } from "../../api/pesan";
 import { useJurnalSaya } from "../../hooks/useJurnalSaya";
@@ -14,32 +15,36 @@ interface JurnalSayaProps {
   onSesiBerakhir: () => void; // dipanggil saat pengguna memilih login ulang setelah sesinya tidak berlaku
 }
 
-// Pemilik tunggal hook: form dan daftar berbagi muatUlang lewat komponen ini
+// Pemilik tunggal query: form dan daftar berbagi data lewat komponen ini
 export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: JurnalSayaProps) {
-  const { hasil, muatUlang } = useJurnalSaya(halaman);
+  const query = useJurnalSaya(halaman);
+  const queryClient = useQueryClient();
 
   function setelahTersimpan() {
     if (halaman !== 1) onUbahHalaman(1); // jurnal terbaru tampil di halaman pertama
-    muatUlang(); // dimuat ulang dari server (bukan ditambahkan manual ke state)
+    // Tandai semua data jurnal di cache sebagai basi: yang sedang tampil diambil ulang dari server.
+    // Tanpa ini, halaman 1 yang masih "segar" (staleTime 30 detik) tampil tanpa jurnal baru. Dibahas lengkap Rabu.
+    void queryClient.invalidateQueries({ queryKey: ["jurnal"] });
   }
 
   function renderDaftar() {
-    switch (hasil.status) {
-      case "memuat":
+    // status: "pending" | "error" | "success" (discriminated union, sama seperti StatusPermintaan di Minggu 19)
+    switch (query.status) {
+      case "pending":
         return <p role="status">Memuat jurnal...</p>;
 
-      case "gagal": {
-        const kodeLaporan = teksKodeLaporan(hasil.error);
+      case "error": {
+        const kodeLaporan = teksKodeLaporan(query.error); // query.error sudah bertipe ApiError (lihat react-query.d.ts)
         return (
           <Alert tipe="bahaya">
-            <p>{pesanUntukPengguna(hasil.error)}</p>
+            <p>{pesanUntukPengguna(query.error)}</p>
             {kodeLaporan !== null && <p>{kodeLaporan}</p>}
-            {adalahSesiBerakhir(hasil.error) ? (
+            {adalahSesiBerakhir(query.error) ? (
               <Button ukuran="sm" onClick={onSesiBerakhir}>
                 Login kembali
               </Button>
             ) : (
-              <Button ukuran="sm" onClick={muatUlang}>
+              <Button ukuran="sm" onClick={() => void query.refetch()}>
                 Coba lagi
               </Button>
             )}
@@ -47,8 +52,8 @@ export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: J
         );
       }
 
-      case "berhasil": {
-        const { daftar, meta } = hasil.data;
+      case "success": {
+        const { daftar, meta } = query.data;
 
         // "Kosong" diputuskan di sini: permintaannya berhasil, hanya datanya tidak ada
         if (daftar.length === 0) {
@@ -70,6 +75,8 @@ export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: J
 
         return (
           <>
+            {/* Pembaruan di latar belakang cukup indikator kecil: data lama tetap terbaca */}
+            {query.isFetching && <p role="status">Memperbarui...</p>}
             <DaftarJurnal jurnal={daftar} denganTautan />
             <nav aria-label="Halaman">
               <Button ukuran="sm" variant="secondary" disabled={!meta.hasPrev} onClick={() => onUbahHalaman(halaman - 1)}>
