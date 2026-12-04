@@ -4,7 +4,7 @@ import type { Peserta } from "../api/types";
 import appStyles from "../App.module.css";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
-import { useProfilSaya } from "../hooks/useProfilSaya";
+import { useProfilSaya } from "../hooks/profil";
 import styles from "./HalamanProfil.module.css";
 
 const NAMA_PERAN: Record<Peserta["role"], string> = { peserta: "Peserta", mentor: "Mentor" };
@@ -12,21 +12,21 @@ const NAMA_STATUS: Record<Peserta["status"], string> = { aktif: "Aktif", berhent
 
 // Data dari GET /me (bukan salinan di memori), dengan tiga keadaan seperti halaman data lain: memuat, gagal, berhasil.
 export default function HalamanProfil() {
-  const { hasil, muatUlang } = useProfilSaya();
+  const query = useProfilSaya();
 
   function isi() {
-    switch (hasil.status) {
-      case "memuat":
+    switch (query.status) {
+      case "pending":
         return <p role="status">Memuat profil...</p>;
 
-      case "gagal": {
-        const kodeLaporan = teksKodeLaporan(hasil.error);
+      case "error": {
+        const kodeLaporan = teksKodeLaporan(query.error);
         return (
           <Alert tipe="bahaya">
-            <p>{pesanUntukPengguna(hasil.error)}</p>
+            <p>{pesanUntukPengguna(query.error)}</p>
             {kodeLaporan !== null && <p>{kodeLaporan}</p>}
-            {!adalahKode(hasil.error, "FORBIDDEN") && (
-              <Button ukuran="sm" onClick={muatUlang}>
+            {!adalahKode(query.error, "FORBIDDEN") && (
+              <Button ukuran="sm" onClick={() => void query.refetch()}>
                 Coba lagi
               </Button>
             )}
@@ -34,8 +34,8 @@ export default function HalamanProfil() {
         );
       }
 
-      case "berhasil": {
-        const p = hasil.data;
+      case "success": {
+        const p = query.data;
         return (
           <dl className={styles.daftar}>
             <dt>Nama</dt>

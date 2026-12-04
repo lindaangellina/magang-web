@@ -4,28 +4,25 @@ import { pesanUntukPengguna, teksKodeLaporan } from "../api/pesan";
 import JurnalCard from "../components/jurnal/JurnalCard";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
-import { useJurnal } from "../hooks/useJurnal";
+import { useJurnal } from "../hooks/jurnal";
 import { bacaBilanganPositif, MAKS_ID } from "../utils/parameterUrl";
 import Halaman404 from "./Halaman404";
 
-// Pemisah dua komponen: id harus divalidasi SEBELUM hook dipanggil, dan hook tidak boleh dipanggil bersyarat.
 export default function HalamanDetailJurnal() {
   const { id } = useParams<{ id: string }>(); // selalu string atau undefined
-  const nomor = bacaBilanganPositif(id, MAKS_ID); // sama seperti IdParamDto di backend
-  if (nomor === null) return <Halaman404 />;
-  return <DetailJurnal id={nomor} />;
-}
+  const nomor = bacaBilanganPositif(id, MAKS_ID); // sama seperti IdParamDto di backend; null = tidak valid
+  // Hook dipanggil TANPA syarat. Id tidak valid (null) membuat query memakai skipToken: tidak ada permintaan ke server.
+  const query = useJurnal(nomor);
 
-function DetailJurnal({ id }: { id: number }) {
-  const { hasil, muatUlang } = useJurnal(id);
+  if (nomor === null) return <Halaman404 />;
 
   function isiDetail() {
-    switch (hasil.status) {
-      case "memuat":
+    switch (query.status) {
+      case "pending":
         return <p role="status">Memuat jurnal...</p>;
 
-      case "gagal": {
-        const { error } = hasil;
+      case "error": {
+        const { error } = query;
         // Dua kegagalan ini tidak akan berubah dengan mencoba lagi, jadi tidak ada tombol "Coba lagi"
         const tidakBisaDiulang = adalahKode(error, "NOT_FOUND") || adalahKode(error, "FORBIDDEN");
         const kodeLaporan = teksKodeLaporan(error);
@@ -34,7 +31,7 @@ function DetailJurnal({ id }: { id: number }) {
             <p>{pesanUntukPengguna(error)}</p>
             {kodeLaporan !== null && <p>{kodeLaporan}</p>}
             {!tidakBisaDiulang && (
-              <Button ukuran="sm" onClick={muatUlang}>
+              <Button ukuran="sm" onClick={() => void query.refetch()}>
                 Coba lagi
               </Button>
             )}
@@ -42,8 +39,8 @@ function DetailJurnal({ id }: { id: number }) {
         );
       }
 
-      case "berhasil":
-        return <JurnalCard jurnal={hasil.data} />;
+      case "success":
+        return <JurnalCard jurnal={query.data} />;
     }
   }
 

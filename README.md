@@ -1035,10 +1035,10 @@ Akun untuk pengembangan lokal saja. Role mentor diberikan manual di database:
 UPDATE peserta SET role = 'mentor' WHERE email = 'tes.mentor01@mail.com';
 ```
 
-| Role | Email | Password |
-|---|---|---|
-| peserta | `ling@mail.com` | `harirabu123` |
-| mentor | `tes.mentor01@mail.com` | `mentorbaru123` |
+| Role    | Email                   | Password        |
+| ------- | ----------------------- | --------------- |
+| peserta | `ling@mail.com`         | `harirabu123`   |
+| mentor  | `tes.mentor01@mail.com` | `mentorbaru123` |
 
 ### Cara menguji penyegaran token (umur 10 detik)
 
@@ -1063,28 +1063,30 @@ UPDATE peserta SET role = 'mentor' WHERE email = 'tes.mentor01@mail.com';
 
 ### Opsi penyimpanan token
 
-| Opsi | Bisa dibaca JavaScript (XSS)? | Dikirim otomatis (risiko CSRF)? | Bertahan setelah reload? | Dipakai? |
-|---|---|---|---|---|
-| `localStorage` | Ya | Tidak | Ya | Tidak. Token bisa dicuri skrip, sudah kucoba di eksperimen Selasa |
-| `sessionStorage` | Ya | Tidak | Hanya per tab | Tidak |
-| Memori (variabel) | Sulit, hilang saat reload | Tidak | Tidak | Ya, untuk access token |
-| Cookie `httpOnly` | Tidak | Ya, dibatasi `SameSite=Strict` dan `Path=/api/v1/auth` | Ya | Ya, untuk refresh token |
+| Opsi              | Bisa dibaca JavaScript (XSS)? | Dikirim otomatis (risiko CSRF)?                        | Bertahan setelah reload? | Dipakai?                                                          |
+| ----------------- | ----------------------------- | ------------------------------------------------------ | ------------------------ | ----------------------------------------------------------------- |
+| `localStorage`    | Ya                            | Tidak                                                  | Ya                       | Tidak. Token bisa dicuri skrip, sudah kucoba di eksperimen Selasa |
+| `sessionStorage`  | Ya                            | Tidak                                                  | Hanya per tab            | Tidak                                                             |
+| Memori (variabel) | Sulit, hilang saat reload     | Tidak                                                  | Tidak                    | Ya, untuk access token                                            |
+| Cookie `httpOnly` | Tidak                         | Ya, dibatasi `SameSite=Strict` dan `Path=/api/v1/auth` | Ya                       | Ya, untuk refresh token                                           |
 
 `httpOnly` tidak membuat XSS jadi aman, karena skrip jahat tetap bisa memanggil API atas nama pengguna selama halaman terbuka. Yang dikurangi adalah token yang dicuri lalu dipakai dari mesin lain.
 
 ## Minggu 21 Senin: TanStack Query
 
 ### Yang berubah
-| | Sebelum (Minggu 19) | Sesudah |
-|---|---|---|
-| `useJurnalSaya.ts` | 47 baris: `useEffect`, `AbortController`, kunci permintaan, union status, state `versi` | 11 baris: satu `useQuery` |
-| Status di layar | `hasil.status`: memuat, berhasil, gagal | `query.status`: pending, success, error |
-| Tombol "Coba lagi" | `muatUlang` (menaikkan `versi`) | `query.refetch()` |
-| Setelah jurnal tersimpan | `muatUlang()` | `invalidateQueries({ queryKey: ["jurnal"] })` |
+
+|                          | Sebelum (Minggu 19)                                                                     | Sesudah                                       |
+| ------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `useJurnalSaya.ts`       | 47 baris: `useEffect`, `AbortController`, kunci permintaan, union status, state `versi` | 11 baris: satu `useQuery`                     |
+| Status di layar          | `hasil.status`: memuat, berhasil, gagal                                                 | `query.status`: pending, success, error       |
+| Tombol "Coba lagi"       | `muatUlang` (menaikkan `versi`)                                                         | `query.refetch()`                             |
+| Setelah jurnal tersimpan | `muatUlang()`                                                                           | `invalidateQueries({ queryKey: ["jurnal"] })` |
 
 Yang tidak perlu ditulis lagi: pembatalan permintaan (`signal` diberikan otomatis), pengaman race condition (diganti `queryKey`), union status buatan sendiri, dan state `versi`. Klien API Minggu 19 dan autentikasi Minggu 20 tidak berubah; `ambilJurnalSaya` menjadi `queryFn`.
 
 ### Keputusan desain
+
 - **`queryKey: ["jurnal", "saya", { halaman }]`**: tiap halaman punya entri cache sendiri.
 - **Retry membedakan jenis galat.** 4xx (401, 403, 404, 422) tidak diulang karena hasilnya sama; jaringan putus dan 5xx diulang maksimal 2 kali. Penyegaran token tetap di `client.ts`, bukan tugas retry.
 - **`Register.defaultError = ApiError`** (`src/lib/react-query.d.ts`): `query.error` bertipe `ApiError`, jadi `pesanUntukPengguna(query.error)` tidak perlu `as`.
@@ -1094,18 +1096,46 @@ Yang tidak perlu ditulis lagi: pembatalan permintaan (`signal` diberikan otomati
 - **Catatan:** cache belum dibersihkan saat logout, ditangani Selasa.
 
 ### Jawaban Soal 7
+
 `status` menjawab "apakah kita punya data?" (pending, error, success), sedangkan `fetchStatus` menjawab "apakah sedang bertanya ke server?" (fetching, paused, idle). Keduanya bebas dikombinasikan. Contoh `success` + `fetching`: halaman jurnal yang sudah di cache tampil, tetapi sudah basi (lewat `staleTime` 30 detik), sehingga saat aku kembali ke halaman atau tab itu data diambil ulang di latar belakang dan data lama tetap terbaca dengan tulisan "Memperbarui...". Menyalin data server ke `useState` bermasalah karena ada dua sumber kebenaran yang bisa berbeda: salinannya tidak tahu kapan data di server berubah. Aku juga harus menulis sendiri pembatalan, race condition, cache, dan coba ulang, padahal itu sudah ditangani TanStack Query.
 
 ### Catatan eksperimen (Devtools dan Network)
 
-| Soal | Yang kulihat |
-|---|---|
-| 3 | Entri `["jurnal","saya",{"halaman":1}]` berstatus `success` dan `fetchStatus: "idle"`, fresh selama 30 detik, lalu stale. Pindah halaman menambah entri `{"halaman":2}`. `gcTime` 300000 (5 menit). |
-| 4a | Kembali ke tab setelah lebih dari 30 detik memicu 1 request `me/jurnal` otomatis. Pernah kebetulan token kedaluwarsa: 401, `refresh` 200, lalu request diulang 200, dan query hanya melihat sukses. Tulisan "Memperbarui..." tidak sempat terlihat karena request hanya ratusan milidetik. |
-| 4b | Profil lalu kembali ke `/jurnal`: tidak ada kedip "Memuat...", daftar langsung tampil dari cache. |
-| 4c | Backend mati, halaman belum di cache: 3 request 502 (1 awal + 2 ulang), lalu pesan galat dengan tombol "Coba lagi". |
-| 4d | Backend mati, halaman di cache sudah basi: jurnal lama sempat tampil, lalu diganti pesan galat. Gagal mengambil ulang tetap membuat `status` menjadi `error` walau data lama ada. |
-| 5 | Dua komponen memanggil `useJurnalSaya(1)`, tetapi hanya 1 request `me/jurnal` yang selesai (deduplikasi). Baris `(canceled)` adalah artefak StrictMode di mode dev. |
-| 6 | Dengan kebijakanku: 1 request 403, langsung `error`. Tanpa kebijakan (bawaan): 4 request 403 dengan jeda sekitar 1, 2, dan 4 detik, sehingga tertahan di `pending` sekitar 7 detik. |
+| Soal | Yang kulihat                                                                                                                                                                                                                                                                               |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 3    | Entri `["jurnal","saya",{"halaman":1}]` berstatus `success` dan `fetchStatus: "idle"`, fresh selama 30 detik, lalu stale. Pindah halaman menambah entri `{"halaman":2}`. `gcTime` 300000 (5 menit).                                                                                        |
+| 4a   | Kembali ke tab setelah lebih dari 30 detik memicu 1 request `me/jurnal` otomatis. Pernah kebetulan token kedaluwarsa: 401, `refresh` 200, lalu request diulang 200, dan query hanya melihat sukses. Tulisan "Memperbarui..." tidak sempat terlihat karena request hanya ratusan milidetik. |
+| 4b   | Profil lalu kembali ke `/jurnal`: tidak ada kedip "Memuat...", daftar langsung tampil dari cache.                                                                                                                                                                                          |
+| 4c   | Backend mati, halaman belum di cache: 3 request 502 (1 awal + 2 ulang), lalu pesan galat dengan tombol "Coba lagi".                                                                                                                                                                        |
+| 4d   | Backend mati, halaman di cache sudah basi: jurnal lama sempat tampil, lalu diganti pesan galat. Gagal mengambil ulang tetap membuat `status` menjadi `error` walau data lama ada.                                                                                                          |
+| 5    | Dua komponen memanggil `useJurnalSaya(1)`, tetapi hanya 1 request `me/jurnal` yang selesai (deduplikasi). Baris `(canceled)` adalah artefak StrictMode di mode dev.                                                                                                                        |
+| 6    | Dengan kebijakanku: 1 request 403, langsung `error`. Tanpa kebijakan (bawaan): 4 request 403 dengan jeda sekitar 1, 2, dan 4 detik, sehingga tertahan di `pending` sekitar 7 detik.                                                                                                        |
 
 Pelajaran dari 4d: kalau pengambilan ulang gagal, `query.data` masih ada, hanya `status`-nya `error`. `query.isRefetchError` bisa dipakai untuk tetap menampilkan data lama dengan peringatan, bukan menggantinya dengan pesan galat. Itu belum kuterapkan karena di luar tugas Senin.
+
+## Minggu 21 Selasa: queryKey, cache, dan pagination mulus
+
+### Keputusan desain
+
+- **Semua kunci di `src/api/kunci.ts` (`kunciJurnal`, `kunciProfil`).** Tidak ada kunci yang diketik manual di komponen, jadi kunci untuk `useQuery`, `prefetchQuery`, dan `invalidateQueries` tidak bisa saling berbeda.
+- **Semua yang memengaruhi hasil ada di kunci**: `["jurnal","mentor",{ halaman, status }]`. Kunci bersifat hierarkis, sehingga `invalidateQueries({ queryKey: ["jurnal"] })` menandai daftar saya, daftar mentor, dan detail sekaligus.
+- **`staleTime`:** 30 detik untuk jurnal (sering berubah), 5 menit untuk profil (jarang berubah, diatur di `profilSayaOptions`).
+- **`queryOptions`** (`src/hooks/jurnal.ts`) dipakai ulang oleh `useQuery` dan `prefetchQuery`, jadi kunci dan `queryFn` tidak bisa menyimpang.
+- **Pagination:** `placeholderData: keepPreviousData` menahan data lama selagi halaman baru dimuat. Tombol Sebelumnya dan Berikutnya dinonaktifkan selama `isPlaceholderData`, karena `meta`-nya milik halaman sebelumnya. Daftar juga dipudarkan.
+- **Prefetch** halaman berikutnya dilewati selama `isPlaceholderData`, supaya yang diambil benar-benar halaman setelah halaman yang sedang tampil.
+- **Detail jurnal memakai `skipToken`:** id dari URL yang tidak valid menjadi `null`, query tidak berjalan, dan tidak ada permintaan ke server. Hook tetap dipanggil tanpa syarat, sehingga tidak perlu dipisah menjadi dua komponen.
+- **Cache dibersihkan (`queryClient.clear()`) saat masuk, keluar, dan sesi berakhir.** Cache hidup di memori browser; tanpa ini, pengguna B yang login setelah pengguna A bisa melihat data A sekejap dari cache.
+- **Hook Minggu 19 dihapus:** `status.ts`, `useJurnalSaya.ts`, `useJurnal.ts`, `useJurnalMentor.ts`, `useProfilSaya.ts` (diganti `hooks/jurnal.ts` dan `hooks/profil.ts`). `usePenundaan.ts` (Minggu 18) tidak ikut dihapus.
+
+### Catatan eksperimen (Devtools dan Network)
+
+| Soal | Yang kulihat                                                                                                                                                                                                                                                                                                                                                     |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2    | `staleTime` 30 detik: kembali ke Jurnal dalam kurang dari 10 detik tidak ada request; setelah lebih dari 30 detik ada 2 request (`page=1` dan prefetch `page=2`). `staleTime: 0`: setiap kembali ke Jurnal ada request, data lama tetap tampil dulu. `staleTime: Infinity`: tidak pernah ada request ulang. Baris `(canceled)` adalah artefak StrictMode di dev. |
+| 3    | Tanpa `placeholderData` dan prefetch (Slow 4G): setiap pindah halaman daftar hilang dan muncul "Memuat jurnal..." (kedip). Dengan keduanya: tidak ada kedip, tidak ada lompatan halaman saat klik cepat bolak-balik.                                                                                                                                             |
+| 4    | Setelah halaman 1 selesai, request `page=2` muncul sendiri sebelum diklik. Klik Berikutnya instan tanpa request baru. Di halaman terakhir tidak ada prefetch karena tidak ada halaman berikutnya.                                                                                                                                                                |
+| 5    | Dengan `status` dibuang dari kunci mentor, Devtools hanya punya satu entri `["jurnal","mentor",{"halaman":1}]`. Dropdown berganti, tetapi daftar macet di hasil filter sebelumnya (semua kartu "Sudah direview" padahal filter "Belum direview"). Aturan: semua nilai yang dipakai `queryFn` harus ada di `queryKey`.                                            |
+| 6    | `/jurnal/abc`, `/0`, `/-1`: halaman 404 tanpa request (`skipToken`). `/jurnal/99999`: 1 request, 404 dari server, tidak diulang (4xx tidak di-retry).                                                                                                                                                                                                            |
+| 7    | Dengan `clear()`: setelah Keluar cache kosong (semua 0), akun berikutnya hanya melihat datanya sendiri. Tanpa `clear()`: setelah Keluar 2 entri masih ada (Inactive 2); login akun lain dalam 30 detik tidak membuat request `me/jurnal`, dan data akun sebelumnya yang tampil dari cache.                                                                       |
+
+Pelajaran terbesar: kunci adalah "alamat" data di cache. Kunci yang kurang satu nilai (status filter, atau identitas pengguna) membuat dua pertanyaan berbeda dianggap sama. Identitas pengguna ditangani dengan membersihkan seluruh cache saat sesi berganti.

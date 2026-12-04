@@ -1,8 +1,10 @@
 // src/components/jurnal/JurnalSaya.tsx
+import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { adalahSesiBerakhir } from "../../api/errors";
 import { pesanUntukPengguna, teksKodeLaporan } from "../../api/pesan";
-import { useJurnalSaya } from "../../hooks/useJurnalSaya";
+import { kunciJurnal } from "../../api/kunci";
+import { jurnalSayaOptions, useJurnalSaya } from "../../hooks/jurnal";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
 import DaftarJurnal from "./DaftarJurnal";
@@ -20,11 +22,20 @@ export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: J
   const query = useJurnalSaya(halaman);
   const queryClient = useQueryClient();
 
+  // Prefetch: diam-diam ambil halaman berikutnya saat halaman ini selesai dimuat, sehingga "Berikutnya" terasa instan.
+  // Dilewati selagi yang tampil masih data lama (isPlaceholderData): meta-nya milik halaman sebelumnya, bukan halaman ini.
+  const adaBerikutnya = query.data?.meta.hasNext === true && !query.isPlaceholderData;
+  useEffect(() => {
+    if (adaBerikutnya) {
+      void queryClient.prefetchQuery(jurnalSayaOptions(halaman + 1));
+    }
+  }, [adaBerikutnya, halaman, queryClient]);
+
   function setelahTersimpan() {
     if (halaman !== 1) onUbahHalaman(1); // jurnal terbaru tampil di halaman pertama
     // Tandai semua data jurnal di cache sebagai basi: yang sedang tampil diambil ulang dari server.
     // Tanpa ini, halaman 1 yang masih "segar" (staleTime 30 detik) tampil tanpa jurnal baru. Dibahas lengkap Rabu.
-    void queryClient.invalidateQueries({ queryKey: ["jurnal"] });
+    void queryClient.invalidateQueries({ queryKey: kunciJurnal.semua });
   }
 
   function renderDaftar() {
@@ -77,16 +88,29 @@ export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: J
           <>
             {/* Pembaruan di latar belakang cukup indikator kecil: data lama tetap terbaca */}
             {query.isFetching && <p role="status">Memperbarui...</p>}
-            <DaftarJurnal jurnal={daftar} denganTautan />
+            {/* isPlaceholderData: yang tampil masih data halaman sebelumnya, jadi dipudarkan */}
+            <div aria-busy={query.isPlaceholderData} style={{ opacity: query.isPlaceholderData ? 0.6 : 1 }}>
+              <DaftarJurnal jurnal={daftar} denganTautan />
+            </div>
             <nav aria-label="Halaman">
-              <Button ukuran="sm" variant="secondary" disabled={!meta.hasPrev} onClick={() => onUbahHalaman(halaman - 1)}>
+              <Button
+                ukuran="sm"
+                variant="secondary"
+                disabled={!meta.hasPrev || query.isPlaceholderData}
+                onClick={() => onUbahHalaman(halaman - 1)}
+              >
                 Sebelumnya
               </Button>
               <span>
                 {" "}
                 Halaman {meta.page} dari {meta.totalPages}{" "}
               </span>
-              <Button ukuran="sm" variant="secondary" disabled={!meta.hasNext} onClick={() => onUbahHalaman(halaman + 1)}>
+              <Button
+                ukuran="sm"
+                variant="secondary"
+                disabled={!meta.hasNext || query.isPlaceholderData}
+                onClick={() => onUbahHalaman(halaman + 1)}
+              >
                 Berikutnya
               </Button>
             </nav>

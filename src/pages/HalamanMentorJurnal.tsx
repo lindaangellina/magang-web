@@ -1,5 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { reviewJurnal } from "../api/jurnal";
+import { kunciJurnal } from "../api/kunci";
 import { adalahKode, keApiError } from "../api/errors";
 import { pesanUntukPengguna, teksKodeLaporan } from "../api/pesan";
 import appStyles from "../App.module.css";
@@ -7,7 +9,7 @@ import DaftarJurnal from "../components/jurnal/DaftarJurnal";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import formStyles from "../components/ui/Form.module.css";
-import { useJurnalMentor } from "../hooks/useJurnalMentor";
+import { useJurnalMentor } from "../hooks/jurnal";
 import type { FilterStatus, ReviewJurnal } from "../types/jurnal";
 import { detailKeErrorsReview } from "../utils/detailError";
 import { bacaFilterStatus, bacaHalaman } from "../utils/parameterUrl";
@@ -24,7 +26,9 @@ export default function HalamanMentorJurnal() {
   const [params, setParams] = useSearchParams();
   const halaman = bacaHalaman(params.get("halaman"));
   const status = bacaFilterStatus(params.get("status"));
-  const { hasil, muatUlang } = useJurnalMentor(halaman, status === "semua" ? undefined : status);
+  // Halaman DAN filter masuk ke queryKey: semua yang memengaruhi hasil harus ada di kunci
+  const query = useJurnalMentor({ halaman, status });
+  const queryClient = useQueryClient();
 
   // Nilai bawaan (halaman 1, semua) tidak ditulis ke URL supaya alamatnya tetap bersih
   function aturUrl(halamanBaru: number, statusBaru: FilterStatus) {
@@ -38,7 +42,8 @@ export default function HalamanMentorJurnal() {
   async function simpanReview(id: number, review: ReviewJurnal): Promise<string | null> {
     try {
       await reviewJurnal(id, review.status, review.catatanMentor);
-      muatUlang(); // daftar dimuat ulang dari server (jurnal yang tidak cocok dengan filter hilang dengan sendirinya)
+      // Tandai data jurnal di cache basi: daftar dimuat ulang dari server (jurnal yang tidak cocok dengan filter hilang sendiri)
+      void queryClient.invalidateQueries({ queryKey: kunciJurnal.semua });
       return null;
     } catch (err) {
       const error = keApiError(err);
@@ -51,12 +56,12 @@ export default function HalamanMentorJurnal() {
   }
 
   function isi() {
-    switch (hasil.status) {
-      case "memuat":
+    switch (query.status) {
+      case "pending":
         return <p role="status">Memuat jurnal peserta...</p>;
 
-      case "gagal": {
-        const { error } = hasil;
+      case "error": {
+        const { error } = query;
         const kodeLaporan = teksKodeLaporan(error);
         return (
           <Alert tipe="bahaya">
@@ -64,7 +69,7 @@ export default function HalamanMentorJurnal() {
             {kodeLaporan !== null && <p>{kodeLaporan}</p>}
             {/* FORBIDDEN tidak akan berubah dengan mencoba lagi */}
             {!adalahKode(error, "FORBIDDEN") && (
-              <Button ukuran="sm" onClick={muatUlang}>
+              <Button ukuran="sm" onClick={() => void query.refetch()}>
                 Coba lagi
               </Button>
             )}
@@ -72,8 +77,8 @@ export default function HalamanMentorJurnal() {
         );
       }
 
-      case "berhasil": {
-        const { daftar, meta } = hasil.data;
+      case "success": {
+        const { daftar, meta } = query.data;
 
         if (daftar.length === 0) {
           // Berhasil tetapi kosong DAN total > 0: nomor halaman di URL melewati halaman terakhir (mis. ?halaman=99)
@@ -98,12 +103,15 @@ export default function HalamanMentorJurnal() {
 
         return (
           <>
-            <DaftarJurnal jurnal={daftar} denganTautan onReview={simpanReview} />
+            {/* isPlaceholderData: yang tampil masih data filter atau halaman sebelumnya, jadi dipudarkan */}
+            <div aria-busy={query.isPlaceholderData} style={{ opacity: query.isPlaceholderData ? 0.6 : 1 }}>
+              <DaftarJurnal jurnal={daftar} denganTautan onReview={simpanReview} />
+            </div>
             <nav aria-label="Halaman">
               <Button
                 ukuran="sm"
                 variant="secondary"
-                disabled={!meta.hasPrev}
+                disabled={!meta.hasPrev || query.isPlaceholderData}
                 onClick={() => aturUrl(halaman - 1, status)}
               >
                 Sebelumnya
@@ -115,7 +123,7 @@ export default function HalamanMentorJurnal() {
               <Button
                 ukuran="sm"
                 variant="secondary"
-                disabled={!meta.hasNext}
+                disabled={!meta.hasNext || query.isPlaceholderData}
                 onClick={() => aturUrl(halaman + 1, status)}
               >
                 Berikutnya
