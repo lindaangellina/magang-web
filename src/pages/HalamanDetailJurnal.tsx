@@ -1,6 +1,8 @@
 import { Link, useParams } from "react-router";
 import { adalahKode } from "../api/errors";
 import { pesanUntukPengguna, teksKodeLaporan } from "../api/pesan";
+import { useAuth } from "../auth/useAuth";
+import DetailJurnalMentor from "../components/jurnal/DetailJurnalMentor";
 import JurnalCard from "../components/jurnal/JurnalCard";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
@@ -13,6 +15,8 @@ export default function HalamanDetailJurnal() {
   const nomor = bacaBilanganPositif(id, MAKS_ID); // sama seperti IdParamDto di backend; null = tidak valid
   // Hook dipanggil TANPA syarat. Id tidak valid (null) membuat query memakai skipToken: tidak ada permintaan ke server.
   const query = useJurnal(nomor);
+  const { auth } = useAuth();
+  const adalahMentor = auth.status === "masuk" && auth.pengguna.role === "mentor"; // hanya UX: server tetap menegakkan
 
   if (nomor === null) return <Halaman404 />;
 
@@ -40,7 +44,8 @@ export default function HalamanDetailJurnal() {
       }
 
       case "success":
-        return <JurnalCard jurnal={query.data} />;
+        // Mentor bisa me-review di tempat (optimistis); peserta hanya membaca
+        return adalahMentor ? <DetailJurnalMentor jurnal={query.data} /> : <JurnalCard jurnal={query.data} />;
     }
   }
 

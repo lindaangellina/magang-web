@@ -1139,3 +1139,27 @@ Pelajaran dari 4d: kalau pengambilan ulang gagal, `query.data` masih ada, hanya 
 | 7    | Dengan `clear()`: setelah Keluar cache kosong (semua 0), akun berikutnya hanya melihat datanya sendiri. Tanpa `clear()`: setelah Keluar 2 entri masih ada (Inactive 2); login akun lain dalam 30 detik tidak membuat request `me/jurnal`, dan data akun sebelumnya yang tampil dari cache.                                                                       |
 
 Pelajaran terbesar: kunci adalah "alamat" data di cache. Kunci yang kurang satu nilai (status filter, atau identitas pengguna) membuat dua pertanyaan berbeda dianggap sama. Identitas pengguna ditangani dengan membersihkan seluruh cache saat sesi berganti.
+
+## Minggu 21 Rabu: useMutation, invalidasi, dan optimistic update
+
+### Keputusan desain
+- **Mutasi dibungkus hook** di `src/hooks/jurnal.ts` (`useBuatJurnal`, `useReviewJurnal`, `useReviewDetailOptimistis`); invalidasi ada di `onSuccess` hook, bukan di komponen, sedangkan navigasi ada di `mutate()` per pemanggilan.
+- **Invalidasi lewat prefix** `kunciJurnal.sayaSemua` dan `mentorSemua`, dan `onSuccess` meng-`await` agar `isPending` selesai setelah data segar tiba.
+- **`FormJurnal`** menurunkan status kirim, error, dan sukses dari status mutasi; tombol nonaktif selama `isPending`.
+- **Optimistic update:** `onMutate` simpan data lama dan tulis perkiraan, `onError` rollback, `onSettled` selalu invalidasi.
+- **`ParamReview`** dari OpenAPI: "sudah" wajib `catatan`, dibuktikan kompilator di `src/latihan/paramReviewCoba.ts`.
+
+### Catatan eksperimen
+
+| Soal | Yang kulihat |
+|---|---|
+| 2 | Klik Simpan dua kali cepat: hanya 1 POST. |
+| 3 | Backend mati: muncul pesan error, isian tetap, tidak ada retry. |
+| 4 | Detail yang baru direview langsung segar karena query aktif diambil ulang oleh invalidasi. |
+| 5 | Kompilator menolak review "sudah" tanpa catatan. |
+| 7 | Sukses: status langsung "Sudah direview". Request `review` diblokir: kembali ke "Belum direview" dengan pesan jaringan (rollback). |
+
+Catatan: mode Offline DevTools hanya *menjeda* mutasi (`networkMode: "online"`), tidak membuatnya gagal; rollback diuji dengan memblokir request.
+
+### Soal 8
+Setelah mutasi, salinan lama di cache salah di beberapa tempat sekaligus (daftar dan detail). Mengubah satu `useState` hanya memperbaiki satu layar. `invalidateQueries` menandai kunci terkait dan mengambil ulang yang sedang tampil, jadi server tetap sumber kebenaran. Optimistic update boleh agar terasa cepat, asal ada rollback dan diakhiri invalidasi di `onSettled`.

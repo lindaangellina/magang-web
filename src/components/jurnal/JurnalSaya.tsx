@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { adalahSesiBerakhir } from "../../api/errors";
 import { pesanUntukPengguna, teksKodeLaporan } from "../../api/pesan";
-import { kunciJurnal } from "../../api/kunci";
 import { jurnalSayaOptions, useJurnalSaya } from "../../hooks/jurnal";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
@@ -31,12 +30,9 @@ export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: J
     }
   }, [adaBerikutnya, halaman, queryClient]);
 
-  function setelahTersimpan() {
-    if (halaman !== 1) onUbahHalaman(1); // jurnal terbaru tampil di halaman pertama
-    // Tandai semua data jurnal di cache sebagai basi: yang sedang tampil diambil ulang dari server.
-    // Tanpa ini, halaman 1 yang masih "segar" (staleTime 30 detik) tampil tanpa jurnal baru. Dibahas lengkap Rabu.
-    void queryClient.invalidateQueries({ queryKey: kunciJurnal.semua });
-  }
+  // Minggu 19 ada fungsi setelahTersimpan di sini: pindah ke halaman 1 dan memuat ulang daftar. Tidak diperlukan lagi:
+  //  - memuat ulang daftar: sudah invalidasi di onSuccess useBuatJurnal (Minggu 21 Rabu)
+  //  - pindah ke halaman 1: sudah navigate("/jurnal") di FormJurnal lewat callback mutate()
 
   function renderDaftar() {
     // status: "pending" | "error" | "success" (discriminated union, sama seperti StatusPermintaan di Minggu 19)
@@ -126,7 +122,7 @@ export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: J
         <h2 id="judul-form" className={styles.judulDaftar}>
           Tambah Jurnal
         </h2>
-        <FormJurnal onBerhasil={setelahTersimpan} />
+        <FormJurnal />
       </section>
 
       <section aria-labelledby="judul-daftar">

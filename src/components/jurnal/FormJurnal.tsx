@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
 import type { ChangeEventHandler, FormEventHandler } from "react";
+import { useNavigate } from "react-router";
 import { keApiError } from "../../api/errors";
-import { buatJurnal } from "../../api/jurnal";
+import type { ApiError } from "../../api/errors";
 import { pesanUntukPengguna, teksKodeLaporan } from "../../api/pesan";
+import { useBuatJurnal } from "../../hooks/jurnal";
 import { detailKeErrors } from "../../utils/detailError";
 import { validasiFormJurnal } from "../../utils/validasiJurnal";
 import type { FormJurnalErrors, FormJurnalState } from "../../utils/validasiJurnal";
@@ -10,27 +12,31 @@ import Alert from "../ui/Alert";
 import Button from "../ui/Button";
 import styles from "../ui/Form.module.css";
 
-interface FormJurnalProps {
-  onBerhasil: () => void; // peristiwa NAIK: jurnal sudah tersimpan di server, pemilik daftar yang memuat ulang
-}
-
-// Satu union untuk seluruh siklus pengiriman (tidak ada boolean loading/error terpisah)
-type StatusKirim =
-  | { status: "diam" }
-  | { status: "mengirim" }
-  | { status: "tersimpan" }
-  | { status: "gagal"; pesan: string | null; umum: string[]; kodeLaporan: string | null };
-
 // Di luar komponen supaya tidak dibuat ulang di setiap render
 const NILAI_AWAL: FormJurnalState = { kegiatan: "", hambatan: "", linkCommit: "" };
 
-export default function FormJurnal({ onBerhasil }: FormJurnalProps) {
-  // State biasa: server adalah sumber kebenaran, tidak ada lagi localStorage untuk jurnal
+// Hanya 422 yang membawa detail per kolom; error lain cukup satu pesan umum
+function petakanError(error: ApiError) {
+  const { kolom, umum } = error.kode === "VALIDATION_ERROR" ? detailKeErrors(error.detail) : { kolom: {}, umum: [] };
+  const adaKolom = Object.keys(kolom).length > 0;
+  return {
+    kolom,
+    umum,
+    pesan: adaKolom && umum.length === 0 ? null : pesanUntukPengguna(error),
+    kodeLaporan: teksKodeLaporan(error),
+  };
+}
+
+export default function FormJurnal() {
+  // State biasa: server adalah sumber kebenaran, tidak ada lagi localStorage untuk jurnal.
+  // Minggu 19 ada StatusKirim (diam | mengirim | tersimpan | gagal) buatan sendiri: tidak diperlukan lagi,
+  // sebab useMutation sudah menyediakan isPending, error, dan isSuccess.
   const [nilai, setNilai] = useState<FormJurnalState>(NILAI_AWAL);
   const [errors, setErrors] = useState<FormJurnalErrors>({});
-  const [kirim, setKirim] = useState<StatusKirim>({ status: "diam" });
+  const buat = useBuatJurnal();
+  const navigate = useNavigate();
 
-  // Ref untuk memindahkan fokus ke kolom pertama yang salah (Soal 4)
+  // Ref untuk memindahkan fokus ke kolom pertama yang salah
   const kegiatanRef = useRef<HTMLTextAreaElement>(null);
   const hambatanRef = useRef<HTMLTextAreaElement>(null);
   const linkCommitRef = useRef<HTMLInputElement>(null);
@@ -46,12 +52,12 @@ export default function FormJurnal({ onBerhasil }: FormJurnalProps) {
     const { name, value } = e.target;
     setNilai((sebelumnya) => ({ ...sebelumnya, [name]: value })); // [name]: kunci dinamis
     setErrors((sebelumnya) => ({ ...sebelumnya, [name]: undefined })); // hapus error kolom yang sedang diedit
-    setKirim((s) => (s.status === "tersimpan" ? { status: "diam" } : s)); // pesan "tersimpan" hilang saat mulai mengetik lagi
+    if (buat.isSuccess) buat.reset(); // pesan "tersimpan" hilang saat mulai mengetik lagi
   };
 
   const submit: FormEventHandler<HTMLFormElement> = async (e) => {
     e.preventDefault(); // cegah browser memuat ulang halaman
-    if (kirim.status === "mengirim") return; // pengaman kedua selain tombol nonaktif (mis. Enter dua kali)
+    if (buat.isPending) return; // pengaman kedua selain tombol nonaktif (mis. Enter dua kali)
 
     const hasil = validasiFormJurnal(nilai);
     setErrors(hasil);
@@ -60,36 +66,32 @@ export default function FormJurnal({ onBerhasil }: FormJurnalProps) {
       return;
     }
 
-    setKirim({ status: "mengirim" });
     try {
-      await buatJurnal({
-        kegiatan: nilai.kegiatan.trim(),
-        // Kolom opsional yang kosong DIHILANGKAN (undefined), bukan null: CreateJurnalRequest tidak menerima null
-        hambatan: nilai.hambatan.trim() || undefined,
-        linkCommit: nilai.linkCommit.trim() || undefined,
-      });
+      await buat.mutateAsync(
+        {
+          kegiatan: nilai.kegiatan.trim(),
+          // Kolom opsional yang kosong DIHILANGKAN (undefined), bukan null: CreateJurnalRequest tidak menerima null
+          hambatan: nilai.hambatan.trim() || undefined,
+          linkCommit: nilai.linkCommit.trim() || undefined,
+        },
+        {
+          // Urusan LAYAR di callback mutate(): hanya untuk pengiriman ini dan hanya bila form masih tampil.
+          // Jurnal terbaru ada di halaman 1, jadi kembali ke /jurnal tanpa ?halaman. (Invalidasi data ada di useBuatJurnal.)
+          onSuccess: () => navigate("/jurnal", { replace: true }),
+        },
+      );
       setNilai(NILAI_AWAL); // kosongkan form HANYA setelah server menyatakan sukses
       setErrors({});
-      setKirim({ status: "tersimpan" });
-      onBerhasil();
     } catch (err) {
-      const error = keApiError(err);
-      // Hanya 422 yang membawa detail per kolom; error lain cukup satu pesan umum
-      const { kolom, umum } = error.kode === "VALIDATION_ERROR" ? detailKeErrors(error.detail) : { kolom: {}, umum: [] };
-      const adaKolom = Object.keys(kolom).length > 0;
+      const { kolom } = petakanError(keApiError(err));
       setErrors(kolom);
       fokusKolomPertama(kolom);
-      setKirim({
-        status: "gagal",
-        pesan: adaKolom && umum.length === 0 ? null : pesanUntukPengguna(error),
-        umum,
-        kodeLaporan: teksKodeLaporan(error),
-      });
       // Isian pengguna TIDAK dikosongkan saat gagal: mereka tinggal memperbaiki
     }
   };
 
-  const mengirim = kirim.status === "mengirim";
+  const mengirim = buat.isPending;
+  const galat = buat.error !== null ? petakanError(buat.error) : null; // diturunkan dari error mutation, bukan state buatan
 
   return (
     <form className={styles.form} onSubmit={(e) => void submit(e)} noValidate>
@@ -158,20 +160,20 @@ export default function FormJurnal({ onBerhasil }: FormJurnalProps) {
         )}
       </div>
 
-      {kirim.status === "gagal" && (kirim.pesan !== null || kirim.umum.length > 0) && (
+      {galat !== null && (galat.pesan !== null || galat.umum.length > 0) && (
         <Alert tipe="bahaya">
-          {kirim.pesan !== null && <p>{kirim.pesan}</p>}
-          {kirim.umum.length > 0 && (
+          {galat.pesan !== null && <p>{galat.pesan}</p>}
+          {galat.umum.length > 0 && (
             <ul>
-              {kirim.umum.map((u) => (
+              {galat.umum.map((u) => (
                 <li key={u}>{u}</li>
               ))}
             </ul>
           )}
-          {kirim.kodeLaporan !== null && <p>{kirim.kodeLaporan}</p>}
+          {galat.kodeLaporan !== null && <p>{galat.kodeLaporan}</p>}
         </Alert>
       )}
-      {kirim.status === "tersimpan" && <Alert tipe="sukses">Jurnal tersimpan.</Alert>}
+      {buat.isSuccess && <Alert tipe="sukses">Jurnal tersimpan.</Alert>}
 
       <div className={styles.aksi}>
         <Button type="submit" disabled={mengirim}>

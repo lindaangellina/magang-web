@@ -9,6 +9,9 @@ export interface FilterMentor {
 
 export const kunciJurnal = {
   semua: ["jurnal"] as const,
+  // Awalan (prefix) untuk invalidasi: cocok dengan SEMUA halaman daftar saya / SEMUA filter dan halaman daftar mentor
+  sayaSemua: ["jurnal", "saya"] as const,
+  mentorSemua: ["jurnal", "mentor"] as const,
   saya: (halaman: number) => ["jurnal", "saya", { halaman }] as const,
   mentor: (filter: FilterMentor) => ["jurnal", "mentor", filter] as const,
   detail: (id: number | null) => ["jurnal", "detail", id] as const,

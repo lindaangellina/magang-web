@@ -41,9 +41,8 @@ export async function ambilSemuaJurnal({ halaman, status, signal }: OpsiDaftarMe
 }
 
 // PATCH /jurnal/{id}/review: "sudah" WAJIB bercatatan (5 sampai 2000 karakter, kalau tidak 422); "belum" tanpa catatan.
-export async function reviewJurnal(id: number, status: StatusReview, catatan: string | null) {
-  const isi: ReviewJurnalRequest =
-    status === "sudah" ? { statusReview: "sudah", catatan: catatan ?? "" } : { statusReview: "belum" };
+// Bentuk body (union) ditentukan pemanggil: tipenya sudah menolak "sudah" tanpa catatan sebelum sampai ke sini.
+export async function reviewJurnal(id: number, isi: ReviewJurnalRequest) {
   const body = await request<JurnalResponse>("PATCH", `/jurnal/${id}/review`, { body: isi });
   return body.data;
 }

@@ -1,7 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
-import { reviewJurnal } from "../api/jurnal";
-import { kunciJurnal } from "../api/kunci";
 import { adalahKode, keApiError } from "../api/errors";
 import { pesanUntukPengguna, teksKodeLaporan } from "../api/pesan";
 import appStyles from "../App.module.css";
@@ -9,10 +6,10 @@ import DaftarJurnal from "../components/jurnal/DaftarJurnal";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import formStyles from "../components/ui/Form.module.css";
-import { useJurnalMentor } from "../hooks/jurnal";
+import { useJurnalMentor, useReviewJurnal } from "../hooks/jurnal";
 import type { FilterStatus, ReviewJurnal } from "../types/jurnal";
-import { detailKeErrorsReview } from "../utils/detailError";
 import { bacaFilterStatus, bacaHalaman } from "../utils/parameterUrl";
+import { keBodyReview, pesanErrorReview } from "../utils/review";
 
 const PILIHAN_FILTER: readonly { nilai: FilterStatus; teks: string }[] = [
   { nilai: "semua", teks: "Semua" },
@@ -28,7 +25,7 @@ export default function HalamanMentorJurnal() {
   const status = bacaFilterStatus(params.get("status"));
   // Halaman DAN filter masuk ke queryKey: semua yang memengaruhi hasil harus ada di kunci
   const query = useJurnalMentor({ halaman, status });
-  const queryClient = useQueryClient();
+  const review = useReviewJurnal(); // mutation: invalidasi daftar mentor dan detail ada di hook, bukan di sini
 
   // Nilai bawaan (halaman 1, semua) tidak ditulis ke URL supaya alamatnya tetap bersih
   function aturUrl(halamanBaru: number, statusBaru: FilterStatus) {
@@ -39,19 +36,14 @@ export default function HalamanMentorJurnal() {
   }
 
   // Dipanggil kartu saat mentor menyimpan review. Mengembalikan null bila berhasil, atau pesan untuk kolom catatan.
-  async function simpanReview(id: number, review: ReviewJurnal): Promise<string | null> {
+  // mutateAsync: butuh await dan try/catch untuk memetakan 422 ke kolom catatan.
+  async function simpanReview(id: number, hasil: ReviewJurnal): Promise<string | null> {
     try {
-      await reviewJurnal(id, review.status, review.catatanMentor);
-      // Tandai data jurnal di cache basi: daftar dimuat ulang dari server (jurnal yang tidak cocok dengan filter hilang sendiri)
-      void queryClient.invalidateQueries({ queryKey: kunciJurnal.semua });
+      await review.mutateAsync({ id, ...keBodyReview(hasil) });
+      // Tidak ada invalidateQueries di sini lagi (Minggu 21 Selasa): sudah di onSuccess useReviewJurnal.
       return null;
     } catch (err) {
-      const error = keApiError(err);
-      if (adalahKode(error, "VALIDATION_ERROR")) {
-        const { kolom, umum } = detailKeErrorsReview(error.detail);
-        return kolom.catatan ?? umum[0] ?? pesanUntukPengguna(error); // 422 untuk "catatan" tampil di kolom catatan
-      }
-      return pesanUntukPengguna(error);
+      return pesanErrorReview(keApiError(err));
     }
   }
 
