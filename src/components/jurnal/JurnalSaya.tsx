@@ -1,13 +1,14 @@
 // src/components/jurnal/JurnalSaya.tsx
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
 import { adalahSesiBerakhir } from "../../api/errors";
 import { pesanUntukPengguna, teksKodeLaporan } from "../../api/pesan";
 import { jurnalSayaOptions, useJurnalSaya } from "../../hooks/jurnal";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
 import DaftarJurnal from "./DaftarJurnal";
-import FormJurnal from "./FormJurnal";
+import LencanaJumlahJurnal from "./LencanaJumlahJurnal";
 import styles from "../../App.module.css";
 
 interface JurnalSayaProps {
@@ -16,7 +17,7 @@ interface JurnalSayaProps {
   onSesiBerakhir: () => void; // dipanggil saat pengguna memilih login ulang setelah sesinya tidak berlaku
 }
 
-// Pemilik tunggal query: form dan daftar berbagi data lewat komponen ini
+// Pemilik query daftar. Form menulis jurnal ada di halaman sendiri (/jurnal/baru).
 export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: JurnalSayaProps) {
   const query = useJurnalSaya(halaman);
   const queryClient = useQueryClient();
@@ -38,7 +39,8 @@ export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: J
     // status: "pending" | "error" | "success" (discriminated union, sama seperti StatusPermintaan di Minggu 19)
     switch (query.status) {
       case "pending":
-        return <p role="status">Memuat jurnal...</p>;
+        // fetchStatus "paused": sedang offline, permintaan menunggu koneksi (bukan error)
+        return <p role="status">{query.fetchStatus === "paused" ? "Menunggu koneksi..." : "Memuat jurnal..."}</p>;
 
       case "error": {
         const kodeLaporan = teksKodeLaporan(query.error); // query.error sudah bertipe ApiError (lihat react-query.d.ts)
@@ -77,12 +79,17 @@ export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: J
               </Alert>
             );
           }
-          return <p>Belum ada jurnal. Tulis jurnal pertamamu di formulir di atas!</p>;
+          return (
+            <p>
+              Belum ada jurnal. <Link to="/jurnal/baru">Tulis jurnal pertamamu!</Link>
+            </p>
+          );
         }
 
         return (
           <>
             {/* Pembaruan di latar belakang cukup indikator kecil: data lama tetap terbaca */}
+            {query.fetchStatus === "paused" && <p role="status">Menunggu koneksi...</p>}
             {query.isFetching && <p role="status">Memperbarui...</p>}
             {/* isPlaceholderData: yang tampil masih data halaman sebelumnya, jadi dipudarkan */}
             <div aria-busy={query.isPlaceholderData} style={{ opacity: query.isPlaceholderData ? 0.6 : 1 }}>
@@ -117,20 +124,14 @@ export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: J
   }
 
   return (
-    <>
-      <section aria-labelledby="judul-form">
-        <h2 id="judul-form" className={styles.judulDaftar}>
-          Tambah Jurnal
-        </h2>
-        <FormJurnal />
-      </section>
-
-      <section aria-labelledby="judul-daftar">
-        <h2 id="judul-daftar" className={styles.judulDaftar}>
-          Jurnal Saya
-        </h2>
-        {renderDaftar()}
-      </section>
-    </>
+    <section aria-labelledby="judul-daftar">
+      <h2 id="judul-daftar" className={styles.judulDaftar}>
+        Jurnal Saya <LencanaJumlahJurnal halaman={halaman} />
+      </h2>
+      <p>
+        <Link to="/jurnal/baru">+ Tulis jurnal baru</Link>
+      </p>
+      {renderDaftar()}
+    </section>
   );
 }

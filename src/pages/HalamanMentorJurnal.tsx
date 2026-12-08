@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { adalahKode, keApiError } from "../api/errors";
 import { pesanUntukPengguna, teksKodeLaporan } from "../api/pesan";
@@ -6,7 +8,7 @@ import DaftarJurnal from "../components/jurnal/DaftarJurnal";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import formStyles from "../components/ui/Form.module.css";
-import { useJurnalMentor, useReviewJurnal } from "../hooks/jurnal";
+import { jurnalMentorOptions, useJurnalMentor, useReviewJurnal } from "../hooks/jurnal";
 import type { FilterStatus, ReviewJurnal } from "../types/jurnal";
 import { bacaFilterStatus, bacaHalaman } from "../utils/parameterUrl";
 import { keBodyReview, pesanErrorReview } from "../utils/review";
@@ -25,6 +27,16 @@ export default function HalamanMentorJurnal() {
   const status = bacaFilterStatus(params.get("status"));
   // Halaman DAN filter masuk ke queryKey: semua yang memengaruhi hasil harus ada di kunci
   const query = useJurnalMentor({ halaman, status });
+  const queryClient = useQueryClient();
+
+  // Prefetch halaman berikutnya (dengan filter yang sama), dilewati selagi yang tampil masih data lama
+  const adaBerikutnya = query.data?.meta.hasNext === true && !query.isPlaceholderData;
+  useEffect(() => {
+    if (adaBerikutnya) {
+      void queryClient.prefetchQuery(jurnalMentorOptions({ halaman: halaman + 1, status }));
+    }
+  }, [adaBerikutnya, halaman, status, queryClient]);
+
   const review = useReviewJurnal(); // mutation: invalidasi daftar mentor dan detail ada di hook, bukan di sini
 
   // Nilai bawaan (halaman 1, semua) tidak ditulis ke URL supaya alamatnya tetap bersih
@@ -50,7 +62,7 @@ export default function HalamanMentorJurnal() {
   function isi() {
     switch (query.status) {
       case "pending":
-        return <p role="status">Memuat jurnal peserta...</p>;
+        return <p role="status">{query.fetchStatus === "paused" ? "Menunggu koneksi..." : "Memuat jurnal peserta..."}</p>;
 
       case "error": {
         const { error } = query;
@@ -95,6 +107,8 @@ export default function HalamanMentorJurnal() {
 
         return (
           <>
+            {query.fetchStatus === "paused" && <p role="status">Menunggu koneksi...</p>}
+            {query.isFetching && <p role="status">Memperbarui...</p>}
             {/* isPlaceholderData: yang tampil masih data filter atau halaman sebelumnya, jadi dipudarkan */}
             <div aria-busy={query.isPlaceholderData} style={{ opacity: query.isPlaceholderData ? 0.6 : 1 }}>
               <DaftarJurnal jurnal={daftar} denganTautan onReview={simpanReview} />

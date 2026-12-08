@@ -58,6 +58,7 @@ export default function FormJurnal() {
   return (
     <form className={styles.form} onSubmit={(e) => void kirim(e)} noValidate>
       {errors.root?.server && <Alert tipe="bahaya">{errors.root.server.message}</Alert>}
+      {buat.isPaused && <Alert tipe="info">Menunggu koneksi... jurnal dikirim begitu kembali online.</Alert>}
       {buat.isSuccess && !isDirty && <Alert tipe="sukses">Jurnal tersimpan.</Alert>}
 
       <div className={styles.kolom}>

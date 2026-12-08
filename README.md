@@ -1195,3 +1195,31 @@ Ketidakcocokan: skema Zod tidak punya batas 2048 untuk `linkCommit`, jadi URL 20
 
 ### Soal 7
 Validasi di klien hanya kenyamanan: form bisa dilewati (curl, DevTools) dan aturannya bisa menyimpang dari server, seperti batas 2048 tadi. Server juga tahu hal yang tidak diketahui klien, misalnya batas permintaan (429). Karena itu server tetap penentu akhir. Di aplikasiku, 422 dipetakan ke kolomnya lewat `setError`, sedangkan 429, 500, dan server tak terjangkau tampil sebagai pesan umum di atas form tanpa menghapus isian.
+
+## Minggu 21: arsitektur data
+
+Semua kunci di `src/api/kunci.ts`, opsi dibagi lewat `queryOptions` di `src/hooks`.
+
+| Data | Kunci | staleTime | Alasan |
+|---|---|---|---|
+| Daftar jurnal saya | `["jurnal","saya",{halaman}]` | 30 dtk | Sering berubah |
+| Daftar jurnal mentor | `["jurnal","mentor",{halaman,status}]` | 30 dtk | Status ikut kunci agar filter tidak tertukar |
+| Detail jurnal | `["jurnal","detail",id]` | 30 dtk | Id tidak valid: `skipToken`, tanpa request |
+| Profil | `["profil","saya"]` | 5 mnt | Jarang berubah |
+
+Retry: 4xx tidak diulang, 5xx dan jaringan putus maksimal 2 kali; mutation tidak pernah diulang.
+
+| Mutation | Diinvalidasi |
+|---|---|
+| `useBuatJurnal` | `["jurnal","saya"]` |
+| `useReviewJurnal` | `["jurnal","mentor"]` dan detail jurnalnya |
+| `useReviewDetailOptimistis` | detail (diubah langsung, rollback bila gagal) dan `["jurnal","mentor"]` |
+
+Cache dibersihkan (`queryClient.clear()`) saat masuk, keluar, dan sesi berakhir, karena identitas pengguna tidak ada di kunci.
+
+**Form:** aturan di `src/schema` (Zod), tipe dari `z.infer`, form React Hook Form. 422 server dipetakan ke kolom, error lain tampil di atas form, isian tidak hilang saat gagal. Form tulis jurnal ada di `/jurnal/baru`.
+
+**Soal minggu ini**
+- *Skenario paling mudah terlewat:* kebocoran data antar akun lewat cache; dicegah dengan `clear()` pada tiap pergantian sesi.
+- *Risiko `staleTime: Infinity`:* data tidak pernah dianggap basi, jadi jurnal baru atau hasil review tidak muncul sampai reload.
+- *Cache dan keamanan:* cache ada di memori browser yang sama, jadi tanpa dibersihkan akun berikutnya bisa melihat data akun sebelumnya.
