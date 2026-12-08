@@ -1,3 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #2563eb;
+  --color-brand-dark: #1d4ed8;
+  --color-brand-50: #eff6ff;
+  --color-danger: #dc2626;
+  --color-danger-dark: #b91c1c;
+  --color-danger-50: #fef2f2;
+  --color-success: #16a34a;
+  --color-success-dark: #166534;
+  --color-success-50: #f0fdf4;
+  --font-sans: system-ui, sans-serif;
+}
+
+/* Mode gelap dikendalikan kelas "dark" di elemen html (dipakai Jumat) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Tailwind menghapus gaya bawaan tautan; kembalikan agar tampilan lama tidak rusak */
+@layer base {
+  a {
+    color: var(--color-brand);
+    text-decoration: underline;
+  }
+}
+
 /* Variabel desain (design token): dipakai di seluruh aplikasi.
    Ubah satu nilai di sini, semua yang memakainya ikut berubah. */
 :root {

@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from "react-router";
 import appStyles from "../../App.module.css";
 import { useAuth } from "../../auth/useAuth";
-import { cx } from "../../utils/cx";
+import { cn } from "../../utils/cn";
 import Button from "../ui/Button";
 import Header from "./Header";
 import styles from "./LayoutAplikasi.module.css";
@@ -19,15 +19,15 @@ export default function LayoutAplikasi() {
       <Header judul="Jurnal Magang" namaPeserta={auth.pengguna.nama} />
       <nav aria-label="Utama" className={styles.nav}>
         {/* NavLink: seperti Link, tetapi tahu apakah rutenya sedang aktif. Tidak memuat ulang halaman. */}
-        <NavLink to="/jurnal" className={({ isActive }) => cx(styles.tautan, isActive && styles.aktif)}>
+        <NavLink to="/jurnal" className={({ isActive }) => cn(styles.tautan, isActive && styles.aktif)}>
           Jurnal
         </NavLink>
-        <NavLink to="/profil" className={({ isActive }) => cx(styles.tautan, isActive && styles.aktif)}>
+        <NavLink to="/profil" className={({ isActive }) => cn(styles.tautan, isActive && styles.aktif)}>
           Profil
         </NavLink>
         {/* Hanya menu: mentor yang mengetik alamatnya sendiri tetap diperiksa RuteRole dan, yang utama, server */}
         {auth.pengguna.role === "mentor" && (
-          <NavLink to="/mentor/jurnal" className={({ isActive }) => cx(styles.tautan, isActive && styles.aktif)}>
+          <NavLink to="/mentor/jurnal" className={({ isActive }) => cn(styles.tautan, isActive && styles.aktif)}>
             Panel Mentor
           </NavLink>
         )}

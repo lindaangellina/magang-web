@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { Link } from "react-router";
 import type { Jurnal } from "../../api/types";
 import type { ReviewJurnal } from "../../types/jurnal";
-import { cx } from "../../utils/cx";
+import { cn } from "../../utils/cn";
 import { formatTanggal } from "../../utils/format";
 import Button from "../ui/Button";
 import DetailLampiran from "./DetailLampiran";
@@ -46,7 +46,7 @@ export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onRevi
   }
 
   return (
-    <article className={cx(styles.card, padat && styles.padat)}>
+    <article className={cn(styles.card, padat && styles.padat)}>
       <div className={styles.atas}>
         <time className={styles.tanggal} dateTime={jurnal.createdAt}>
           {formatTanggal(jurnal.createdAt)}

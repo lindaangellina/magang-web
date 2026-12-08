@@ -1223,3 +1223,24 @@ Cache dibersihkan (`queryClient.clear()`) saat masuk, keluar, dan sesi berakhir,
 - *Skenario paling mudah terlewat:* kebocoran data antar akun lewat cache; dicegah dengan `clear()` pada tiap pergantian sesi.
 - *Risiko `staleTime: Infinity`:* data tidak pernah dianggap basi, jadi jurnal baru atau hasil review tidak muncul sampai reload.
 - *Cache dan keamanan:* cache ada di memori browser yang sama, jadi tanpa dibersihkan akun berikutnya bisa melihat data akun sebelumnya.
+
+## Minggu 22 Senin: Tailwind v4, token, dan migrasi komponen
+
+### Keputusan desain
+- **Tailwind v4 lewat plugin Vite** (`@tailwindcss/vite`); token warna di `@theme` pada `src/index.css` (`bg-brand`, `bg-danger`, dst). Variabel `--warna-*` lama tetap hidup untuk CSS Modules yang belum dimigrasikan.
+- **`cn()`** (`src/utils/cn.ts`, `clsx` + `tailwind-merge` v3) menggantikan `cx()`, sehingga `className` dari luar bisa menimpa bawaan komponen.
+- **Varian memakai `Record<Varian, string>` dengan nama kelas lengkap**; TypeScript memaksa varian baru diberi gaya.
+- **`Button`, `Badge`, `Alert` bebas dari CSS Modules**; nama dan props dipertahankan agar pemanggilnya tidak berubah.
+- Reset bawaan Tailwind menghapus gaya heading dan tautan; garis bawah tautan dikembalikan lewat `@layer base`.
+
+### Eksperimen
+
+| Percobaan | Yang kulihat |
+|---|---|
+| Kelas `text-brand` | Judul biru dan besar: Tailwind aktif. |
+| Perang CSS (CSS Module + Tailwind di satu elemen) | `padding` dan `background` dari CSS Module menang; `px-12` dan `bg-brand` diabaikan. `text-white` tetap berlaku karena tidak bentrok. |
+| Kelas dinamis `bg-${warna}-600` | Latar merah tidak ada, baik di `npm run dev` maupun `build` + `preview`; versi `Record` merah. |
+
+**Penyebab perang CSS:** semua utilitas Tailwind ada di dalam cascade layer, sedangkan CSS Module tanpa layer selalu menang atas isi layer, apa pun spesifisitasnya. Karena itu komponen dimigrasikan tuntas, bukan dicampur di satu elemen.
+
+**Penyebab kelas dinamis:** Tailwind memindai kode sebagai teks dan hanya membuat CSS untuk nama kelas yang tertulis utuh; `bg-${warna}-600` tidak pernah utuh, jadi CSS-nya tidak dibuat dan tidak ada error.
