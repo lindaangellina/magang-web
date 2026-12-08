@@ -1163,3 +1163,35 @@ Catatan: mode Offline DevTools hanya *menjeda* mutasi (`networkMode: "online"`),
 
 ### Soal 8
 Setelah mutasi, salinan lama di cache salah di beberapa tempat sekaligus (daftar dan detail). Mengubah satu `useState` hanya memperbaiki satu layar. `invalidateQueries` menandai kunci terkait dan mengambil ulang yang sedang tampil, jadi server tetap sumber kebenaran. Optimistic update boleh agar terasa cepat, asal ada rollback dan diakhiri invalidasi di `onSettled`.
+
+## Minggu 21 Kamis: React Hook Form, Zod, dan error server ke kolom
+
+### Keputusan desain
+- **Aturan di satu tempat:** `src/schema/jurnal.ts` dan `review.ts`; tipe form diturunkan dengan `z.infer`. `validasiJurnal.ts` (tulisan tangan) dihapus.
+- **`FormJurnal`**: RHF + `zodResolver`, `defaultValues` lengkap, fokus ke kolom salah oleh `handleSubmit`, `reset()` hanya setelah server sukses.
+- **`terapkanErrorServer`**: 422 ke kolom lewat `setError`; kolom tak dikenal dan error lain ke `errors.root.server`.
+- **`PanelReview`**: RHF dengan `select` status dan `superRefine`; props lama tetap, jadi `useReviewJurnal` dan `keBodyReview` tidak berubah.
+
+### Eksperimen
+
+| Soal | Yang kulihat |
+|---|---|
+| 1 | Tambah `tag: z.string()` ke skema: kompiler langsung memprotes `contohNilai` (TS2741). |
+| 2 | Form kosong: pesan per kolom dan fokus ke kolom pertama; sukses: form kosong, daftar terbarui. |
+| 3 | Skema dilonggarkan: 422 kegiatan dan link tampil di bawah kolomnya; `lampiran.0.url` jadi pesan umum; backend mati (proxy 502): pesan umum dan isian tetap; 429 dan 500 (simulasi): pesan umum. |
+| 4 | Ketik 20 huruf: form lama 20 render, form RHF 1 render. |
+| 5 | Sudah tanpa catatan atau 4 huruf ditolak (tanpa request); belum tanpa catatan diterima; label berganti "(wajib)" dan "(opsional)". |
+
+### Soal 6
+
+| Kolom | DTO backend | Skema Zod | OpenAPI |
+|---|---|---|---|
+| kegiatan | 10-2000 | 10-2000 | 10-2000 |
+| hambatan | maks 2000 | maks 2000 | maks 2000 |
+| linkCommit | URL, maks 2048 | URL http(s), maks 2048 (tadinya tanpa maks) | uri, maks 2048 |
+| catatan | 5-2000 bila "sudah" | sama (`superRefine`) | 5-2000 |
+
+Ketidakcocokan: skema Zod tidak punya batas 2048 untuk `linkCommit`, jadi URL 2049 karakter lolos klien lalu ditolak server. Sumber yang salah adalah skema Zod, maka ditambah `.max(2048)`.
+
+### Soal 7
+Validasi di klien hanya kenyamanan: form bisa dilewati (curl, DevTools) dan aturannya bisa menyimpang dari server, seperti batas 2048 tadi. Server juga tahu hal yang tidak diketahui klien, misalnya batas permintaan (429). Karena itu server tetap penentu akhir. Di aplikasiku, 422 dipetakan ke kolomnya lewat `setError`, sedangkan 429, 500, dan server tak terjangkau tampil sebagai pesan umum di atas form tanpa menghapus isian.

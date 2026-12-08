@@ -3,8 +3,14 @@ import { adalahKode } from "../api/errors";
 import type { ApiError } from "../api/errors";
 import { pesanUntukPengguna } from "../api/pesan";
 import type { ReviewJurnalRequest } from "../api/types";
+import type { FormReview } from "../schema/review";
 import type { ReviewJurnal } from "../types/jurnal";
 import { detailKeErrorsReview } from "./detailError";
+
+// Nilai form panel review (React Hook Form + Zod) menjadi ReviewJurnal. Skema sudah men-trim catatan; catatan kosong menjadi null.
+export function keReviewJurnal(nilai: FormReview): ReviewJurnal {
+  return { status: nilai.statusReview, catatanMentor: nilai.catatan === "" ? null : nilai.catatan };
+}
 
 // Hasil form panel review menjadi body API (union sesuai dokumen: catatan WAJIB saat "sudah").
 // Catatan pada "belum" tidak dikirim: server mengabaikannya dan mengosongkan catatan lama.

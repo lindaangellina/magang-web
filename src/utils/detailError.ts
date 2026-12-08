@@ -2,7 +2,6 @@
 // Fungsi MURNI: tanpa React, tanpa state, tanpa efek samping. Mudah diuji dan dipakai ulang.
 import type { FieldError } from "../api/types";
 import type { FormLoginState } from "./validasiLogin";
-import type { FormJurnalErrors, FormJurnalState } from "./validasiJurnal";
 
 // Hasil pemetaan: error per kolom yang dikenal form, dan sisanya sebagai pesan umum
 interface HasilPeta<K extends string> {
@@ -10,7 +9,7 @@ interface HasilPeta<K extends string> {
   umum: string[];
 }
 
-// Inti pemetaan, dipakai oleh form jurnal dan form login.
+// Inti pemetaan, dipakai oleh form login dan panel review. (Form jurnal memakai terapkanErrorServer di errorForm.ts.)
 // `dikenal` = daftar nama kolom milik form. Tidak memakai `as`: find() mengembalikan elemen daftar itu sendiri (bertipe K).
 export function petakanDetail<K extends string>(detail: readonly FieldError[], dikenal: readonly K[]): HasilPeta<K> {
   const kolom: Partial<Record<K, string>> = {};
@@ -28,13 +27,7 @@ export function petakanDetail<K extends string>(detail: readonly FieldError[], d
   return { kolom, umum };
 }
 
-const KOLOM_JURNAL: readonly (keyof FormJurnalState)[] = ["kegiatan", "hambatan", "linkCommit"];
 const KOLOM_LOGIN: readonly (keyof FormLoginState)[] = ["email", "password"];
-
-export function detailKeErrors(detail: readonly FieldError[]): { kolom: FormJurnalErrors; umum: string[] } {
-  return petakanDetail(detail, KOLOM_JURNAL);
-}
-
 const KOLOM_REVIEW: readonly "catatan"[] = ["catatan"];
 
 // Error 422 dari PATCH /jurnal/{id}/review: field "catatan" ditampilkan di kolom catatan

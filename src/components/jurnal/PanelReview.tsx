@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
-import type { ChangeEventHandler, FormEventHandler } from "react";
-import type { Jurnal, StatusReview } from "../../api/types";
+import { useEffect } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { Jurnal } from "../../api/types";
+import { skemaFormReview } from "../../schema/review";
+import type { FormReview } from "../../schema/review";
 import type { ReviewJurnal } from "../../types/jurnal";
-import { validasiReview } from "../../utils/validasiJurnal";
+import { keReviewJurnal } from "../../utils/review";
 import Button from "../ui/Button";
 import formStyles from "../ui/Form.module.css";
 import styles from "./PanelReview.module.css";
@@ -18,58 +21,59 @@ interface PanelReviewProps {
 }
 
 export default function PanelReview({ id, jurnal, onSimpan, onBatal, errorServer, mengirim = false, onUbah }: PanelReviewProps) {
-  // Hanya nilai AWAL dari catatan yang ada. Panel dibuat baru setiap dibuka, jadi tidak perlu disinkronkan lagi.
-  const [catatan, setCatatan] = useState(jurnal.catatanMentor ?? "");
-  const [error, setError] = useState<string | undefined>(undefined);
-  const catatanRef = useRef<HTMLTextAreaElement>(null);
+  const {
+    register,
+    handleSubmit,
+    control,
+    setFocus,
+    formState: { errors },
+  } = useForm<FormReview>({
+    resolver: zodResolver(skemaFormReview),
+    // Panel dibuat baru setiap dibuka, jadi nilai awal cukup diberikan sekali di sini
+    defaultValues: { statusReview: "sudah", catatan: jurnal.catatanMentor ?? "" },
+  });
+
+  const status = useWatch({ control, name: "statusReview" }); // baca nilai saat berubah; useWatch aman untuk React Compiler (watch() memunculkan peringatan lint)
 
   const idCatatan = `${id}-catatan`;
   const idPetunjuk = `${id}-petunjuk`;
   const idError = `${id}-error`;
 
-  const ubah: ChangeEventHandler<HTMLTextAreaElement> = (e) => {
-    setCatatan(e.target.value);
-    setError(undefined); // hapus error saat kolom mulai diedit
-    onUbah?.();
-  };
-
-  const pesanError = error ?? errorServer; // kesalahan klien didahulukan; bila tidak ada, pesan dari server
+  // Kesalahan klien (skema) didahulukan; bila tidak ada, pesan dari server
+  const pesanError = errors.catatan?.message ?? errorServer;
 
   // Server menolak: arahkan fokus ke kolom catatan (sama seperti kesalahan dari validasi klien)
   useEffect(() => {
-    if (errorServer !== undefined) catatanRef.current?.focus();
-  }, [errorServer]);
+    if (errorServer !== undefined) setFocus("catatan");
+  }, [errorServer, setFocus]);
 
-  function simpan(status: StatusReview) {
-    const pesan = validasiReview(status, catatan); // aturan yang sama dengan API
-    if (pesan) {
-      setError(pesan);
-      catatanRef.current?.focus();
-      return;
-    }
-    onSimpan({ status, catatanMentor: catatan.trim() || null }); // catatan kosong menjadi null
-  }
-
-  const kirim: FormEventHandler<HTMLFormElement> = (e) => {
-    e.preventDefault();
-    simpan("sudah"); // tombol submit = tandai sudah direview
-  };
+  const kirim = handleSubmit((nilai) => {
+    onSimpan(keReviewJurnal(nilai)); // bentuk form -> ReviewJurnal; induk mengubahnya menjadi body API lewat keBodyReview
+  });
 
   return (
-    <form id={id} className={styles.panel} onSubmit={kirim} noValidate aria-label="Review jurnal">
+    <form id={id} className={styles.panel} onSubmit={(e) => void kirim(e)} noValidate aria-label="Review jurnal">
+      <div className={formStyles.kolom}>
+        <label className={formStyles.label} htmlFor={`${id}-status`}>
+          Status review
+        </label>
+        <select id={`${id}-status`} className={formStyles.kontrol} {...register("statusReview")}>
+          <option value="sudah">Sudah direview</option>
+          <option value="belum">Kembalikan ke belum</option>
+        </select>
+      </div>
+
       <div className={formStyles.kolom}>
         <label className={formStyles.label} htmlFor={idCatatan}>
-          Catatan mentor
+          Catatan mentor {status === "sudah" ? "(wajib)" : "(opsional)"}
         </label>
         <textarea
-          ref={catatanRef}
           id={idCatatan}
           className={formStyles.kontrol}
           rows={3}
-          value={catatan}
-          onChange={ubah}
           aria-invalid={pesanError ? true : undefined}
           aria-describedby={pesanError ? `${idPetunjuk} ${idError}` : idPetunjuk}
+          {...register("catatan", { onChange: () => onUbah?.() })}
         />
         <p id={idPetunjuk} className={styles.petunjuk}>
           Wajib minimal 5 karakter untuk menandai sudah direview. Opsional jika dikembalikan ke belum.
@@ -80,12 +84,10 @@ export default function PanelReview({ id, jurnal, onSimpan, onBatal, errorServer
           </p>
         )}
       </div>
+
       <div className={formStyles.aksi}>
         <Button type="submit" ukuran="sm" disabled={mengirim}>
-          {mengirim ? "Menyimpan..." : "Tandai sudah direview"}
-        </Button>
-        <Button variant="secondary" ukuran="sm" disabled={mengirim} onClick={() => simpan("belum")}>
-          Kembalikan ke belum
+          {mengirim ? "Menyimpan..." : "Simpan review"}
         </Button>
         <Button variant="secondary" ukuran="sm" onClick={onBatal}>
           Batal
