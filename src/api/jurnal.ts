@@ -1,6 +1,7 @@
 // src/api/jurnal.ts
 import { request } from "./client";
-import type { JurnalBaru, JurnalListResponse, JurnalResponse, ReviewJurnalRequest, StatusReview } from "./types";
+import type { FilterMentor } from "./kunci";
+import type { JurnalBaru, JurnalListResponse, JurnalResponse, ReviewJurnalRequest } from "./types";
 
 interface OpsiDaftar {
   halaman?: number;
@@ -27,14 +28,11 @@ export async function ambilJurnal(id: number, signal?: AbortSignal) {
   return body.data;
 }
 
-interface OpsiDaftarMentor extends OpsiDaftar {
-  status?: StatusReview; // tidak diisi = semua status
-}
-
 // GET /jurnal: semua jurnal, HANYA untuk mentor. Peserta mendapat 403 FORBIDDEN dari server.
-export async function ambilSemuaJurnal({ halaman, status, signal }: OpsiDaftarMentor = {}) {
+// `filter` sudah memakai nama parameter API (dibentuk oleh keFilterApi), jadi cukup diteruskan.
+export async function ambilSemuaJurnal({ signal, ...filter }: FilterMentor & { signal?: AbortSignal }) {
   const body = await request<JurnalListResponse>("GET", "/jurnal", {
-    query: { page: halaman, limit: 5, statusReview: status },
+    query: { ...filter, limit: 5 },
     signal,
   });
   return { daftar: body.data, meta: body.meta };

@@ -22,12 +22,7 @@ export const jurnalDetailOptions = (id: number | null) =>
 export const jurnalMentorOptions = (filter: FilterMentor) =>
   queryOptions({
     queryKey: kunciJurnal.mentor(filter),
-    queryFn: ({ signal }) =>
-      ambilSemuaJurnal({
-        halaman: filter.halaman,
-        status: filter.status === "semua" ? undefined : filter.status, // "semua" = tanpa filter di API
-        signal,
-      }),
+    queryFn: ({ signal }) => ambilSemuaJurnal({ ...filter, signal }),
   });
 
 export function useJurnalSaya(halaman: number) {

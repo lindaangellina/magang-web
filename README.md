@@ -1143,6 +1143,7 @@ Pelajaran terbesar: kunci adalah "alamat" data di cache. Kunci yang kurang satu 
 ## Minggu 21 Rabu: useMutation, invalidasi, dan optimistic update
 
 ### Keputusan desain
+
 - **Mutasi dibungkus hook** di `src/hooks/jurnal.ts` (`useBuatJurnal`, `useReviewJurnal`, `useReviewDetailOptimistis`); invalidasi ada di `onSuccess` hook, bukan di komponen, sedangkan navigasi ada di `mutate()` per pemanggilan.
 - **Invalidasi lewat prefix** `kunciJurnal.sayaSemua` dan `mentorSemua`, dan `onSuccess` meng-`await` agar `isPending` selesai setelah data segar tiba.
 - **`FormJurnal`** menurunkan status kirim, error, dan sukses dari status mutasi; tombol nonaktif selama `isPending`.
@@ -1151,22 +1152,24 @@ Pelajaran terbesar: kunci adalah "alamat" data di cache. Kunci yang kurang satu 
 
 ### Catatan eksperimen
 
-| Soal | Yang kulihat |
-|---|---|
-| 2 | Klik Simpan dua kali cepat: hanya 1 POST. |
-| 3 | Backend mati: muncul pesan error, isian tetap, tidak ada retry. |
-| 4 | Detail yang baru direview langsung segar karena query aktif diambil ulang oleh invalidasi. |
-| 5 | Kompilator menolak review "sudah" tanpa catatan. |
-| 7 | Sukses: status langsung "Sudah direview". Request `review` diblokir: kembali ke "Belum direview" dengan pesan jaringan (rollback). |
+| Soal | Yang kulihat                                                                                                                       |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 2    | Klik Simpan dua kali cepat: hanya 1 POST.                                                                                          |
+| 3    | Backend mati: muncul pesan error, isian tetap, tidak ada retry.                                                                    |
+| 4    | Detail yang baru direview langsung segar karena query aktif diambil ulang oleh invalidasi.                                         |
+| 5    | Kompilator menolak review "sudah" tanpa catatan.                                                                                   |
+| 7    | Sukses: status langsung "Sudah direview". Request `review` diblokir: kembali ke "Belum direview" dengan pesan jaringan (rollback). |
 
-Catatan: mode Offline DevTools hanya *menjeda* mutasi (`networkMode: "online"`), tidak membuatnya gagal; rollback diuji dengan memblokir request.
+Catatan: mode Offline DevTools hanya _menjeda_ mutasi (`networkMode: "online"`), tidak membuatnya gagal; rollback diuji dengan memblokir request.
 
 ### Soal 8
+
 Setelah mutasi, salinan lama di cache salah di beberapa tempat sekaligus (daftar dan detail). Mengubah satu `useState` hanya memperbaiki satu layar. `invalidateQueries` menandai kunci terkait dan mengambil ulang yang sedang tampil, jadi server tetap sumber kebenaran. Optimistic update boleh agar terasa cepat, asal ada rollback dan diakhiri invalidasi di `onSettled`.
 
 ## Minggu 21 Kamis: React Hook Form, Zod, dan error server ke kolom
 
 ### Keputusan desain
+
 - **Aturan di satu tempat:** `src/schema/jurnal.ts` dan `review.ts`; tipe form diturunkan dengan `z.infer`. `validasiJurnal.ts` (tulisan tangan) dihapus.
 - **`FormJurnal`**: RHF + `zodResolver`, `defaultValues` lengkap, fokus ke kolom salah oleh `handleSubmit`, `reset()` hanya setelah server sukses.
 - **`terapkanErrorServer`**: 422 ke kolom lewat `setError`; kolom tak dikenal dan error lain ke `errors.root.server`.
@@ -1174,45 +1177,46 @@ Setelah mutasi, salinan lama di cache salah di beberapa tempat sekaligus (daftar
 
 ### Eksperimen
 
-| Soal | Yang kulihat |
-|---|---|
-| 1 | Tambah `tag: z.string()` ke skema: kompiler langsung memprotes `contohNilai` (TS2741). |
-| 2 | Form kosong: pesan per kolom dan fokus ke kolom pertama; sukses: form kosong, daftar terbarui. |
-| 3 | Skema dilonggarkan: 422 kegiatan dan link tampil di bawah kolomnya; `lampiran.0.url` jadi pesan umum; backend mati (proxy 502): pesan umum dan isian tetap; 429 dan 500 (simulasi): pesan umum. |
-| 4 | Ketik 20 huruf: form lama 20 render, form RHF 1 render. |
-| 5 | Sudah tanpa catatan atau 4 huruf ditolak (tanpa request); belum tanpa catatan diterima; label berganti "(wajib)" dan "(opsional)". |
+| Soal | Yang kulihat                                                                                                                                                                                    |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Tambah `tag: z.string()` ke skema: kompiler langsung memprotes `contohNilai` (TS2741).                                                                                                          |
+| 2    | Form kosong: pesan per kolom dan fokus ke kolom pertama; sukses: form kosong, daftar terbarui.                                                                                                  |
+| 3    | Skema dilonggarkan: 422 kegiatan dan link tampil di bawah kolomnya; `lampiran.0.url` jadi pesan umum; backend mati (proxy 502): pesan umum dan isian tetap; 429 dan 500 (simulasi): pesan umum. |
+| 4    | Ketik 20 huruf: form lama 20 render, form RHF 1 render.                                                                                                                                         |
+| 5    | Sudah tanpa catatan atau 4 huruf ditolak (tanpa request); belum tanpa catatan diterima; label berganti "(wajib)" dan "(opsional)".                                                              |
 
 ### Soal 6
 
-| Kolom | DTO backend | Skema Zod | OpenAPI |
-|---|---|---|---|
-| kegiatan | 10-2000 | 10-2000 | 10-2000 |
-| hambatan | maks 2000 | maks 2000 | maks 2000 |
-| linkCommit | URL, maks 2048 | URL http(s), maks 2048 (tadinya tanpa maks) | uri, maks 2048 |
-| catatan | 5-2000 bila "sudah" | sama (`superRefine`) | 5-2000 |
+| Kolom      | DTO backend         | Skema Zod                                   | OpenAPI        |
+| ---------- | ------------------- | ------------------------------------------- | -------------- |
+| kegiatan   | 10-2000             | 10-2000                                     | 10-2000        |
+| hambatan   | maks 2000           | maks 2000                                   | maks 2000      |
+| linkCommit | URL, maks 2048      | URL http(s), maks 2048 (tadinya tanpa maks) | uri, maks 2048 |
+| catatan    | 5-2000 bila "sudah" | sama (`superRefine`)                        | 5-2000         |
 
 Ketidakcocokan: skema Zod tidak punya batas 2048 untuk `linkCommit`, jadi URL 2049 karakter lolos klien lalu ditolak server. Sumber yang salah adalah skema Zod, maka ditambah `.max(2048)`.
 
 ### Soal 7
+
 Validasi di klien hanya kenyamanan: form bisa dilewati (curl, DevTools) dan aturannya bisa menyimpang dari server, seperti batas 2048 tadi. Server juga tahu hal yang tidak diketahui klien, misalnya batas permintaan (429). Karena itu server tetap penentu akhir. Di aplikasiku, 422 dipetakan ke kolomnya lewat `setError`, sedangkan 429, 500, dan server tak terjangkau tampil sebagai pesan umum di atas form tanpa menghapus isian.
 
 ## Minggu 21: arsitektur data
 
 Semua kunci di `src/api/kunci.ts`, opsi dibagi lewat `queryOptions` di `src/hooks`.
 
-| Data | Kunci | staleTime | Alasan |
-|---|---|---|---|
-| Daftar jurnal saya | `["jurnal","saya",{halaman}]` | 30 dtk | Sering berubah |
-| Daftar jurnal mentor | `["jurnal","mentor",{halaman,status}]` | 30 dtk | Status ikut kunci agar filter tidak tertukar |
-| Detail jurnal | `["jurnal","detail",id]` | 30 dtk | Id tidak valid: `skipToken`, tanpa request |
-| Profil | `["profil","saya"]` | 5 mnt | Jarang berubah |
+| Data                 | Kunci                                  | staleTime | Alasan                                       |
+| -------------------- | -------------------------------------- | --------- | -------------------------------------------- |
+| Daftar jurnal saya   | `["jurnal","saya",{halaman}]`          | 30 dtk    | Sering berubah                               |
+| Daftar jurnal mentor | `["jurnal","mentor",{halaman,status}]` | 30 dtk    | Status ikut kunci agar filter tidak tertukar |
+| Detail jurnal        | `["jurnal","detail",id]`               | 30 dtk    | Id tidak valid: `skipToken`, tanpa request   |
+| Profil               | `["profil","saya"]`                    | 5 mnt     | Jarang berubah                               |
 
 Retry: 4xx tidak diulang, 5xx dan jaringan putus maksimal 2 kali; mutation tidak pernah diulang.
 
-| Mutation | Diinvalidasi |
-|---|---|
-| `useBuatJurnal` | `["jurnal","saya"]` |
-| `useReviewJurnal` | `["jurnal","mentor"]` dan detail jurnalnya |
+| Mutation                    | Diinvalidasi                                                            |
+| --------------------------- | ----------------------------------------------------------------------- |
+| `useBuatJurnal`             | `["jurnal","saya"]`                                                     |
+| `useReviewJurnal`           | `["jurnal","mentor"]` dan detail jurnalnya                              |
 | `useReviewDetailOptimistis` | detail (diubah langsung, rollback bila gagal) dan `["jurnal","mentor"]` |
 
 Cache dibersihkan (`queryClient.clear()`) saat masuk, keluar, dan sesi berakhir, karena identitas pengguna tidak ada di kunci.
@@ -1220,13 +1224,15 @@ Cache dibersihkan (`queryClient.clear()`) saat masuk, keluar, dan sesi berakhir,
 **Form:** aturan di `src/schema` (Zod), tipe dari `z.infer`, form React Hook Form. 422 server dipetakan ke kolom, error lain tampil di atas form, isian tidak hilang saat gagal. Form tulis jurnal ada di `/jurnal/baru`.
 
 **Soal minggu ini**
-- *Skenario paling mudah terlewat:* kebocoran data antar akun lewat cache; dicegah dengan `clear()` pada tiap pergantian sesi.
-- *Risiko `staleTime: Infinity`:* data tidak pernah dianggap basi, jadi jurnal baru atau hasil review tidak muncul sampai reload.
-- *Cache dan keamanan:* cache ada di memori browser yang sama, jadi tanpa dibersihkan akun berikutnya bisa melihat data akun sebelumnya.
+
+- _Skenario paling mudah terlewat:_ kebocoran data antar akun lewat cache; dicegah dengan `clear()` pada tiap pergantian sesi.
+- _Risiko `staleTime: Infinity`:_ data tidak pernah dianggap basi, jadi jurnal baru atau hasil review tidak muncul sampai reload.
+- _Cache dan keamanan:_ cache ada di memori browser yang sama, jadi tanpa dibersihkan akun berikutnya bisa melihat data akun sebelumnya.
 
 ## Minggu 22 Senin: Tailwind v4, token, dan migrasi komponen
 
 ### Keputusan desain
+
 - **Tailwind v4 lewat plugin Vite** (`@tailwindcss/vite`); token warna di `@theme` pada `src/index.css` (`bg-brand`, `bg-danger`, dst). Variabel `--warna-*` lama tetap hidup untuk CSS Modules yang belum dimigrasikan.
 - **`cn()`** (`src/utils/cn.ts`, `clsx` + `tailwind-merge` v3) menggantikan `cx()`, sehingga `className` dari luar bisa menimpa bawaan komponen.
 - **Varian memakai `Record<Varian, string>` dengan nama kelas lengkap**; TypeScript memaksa varian baru diberi gaya.
@@ -1235,11 +1241,11 @@ Cache dibersihkan (`queryClient.clear()`) saat masuk, keluar, dan sesi berakhir,
 
 ### Eksperimen
 
-| Percobaan | Yang kulihat |
-|---|---|
-| Kelas `text-brand` | Judul biru dan besar: Tailwind aktif. |
+| Percobaan                                         | Yang kulihat                                                                                                                          |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Kelas `text-brand`                                | Judul biru dan besar: Tailwind aktif.                                                                                                 |
 | Perang CSS (CSS Module + Tailwind di satu elemen) | `padding` dan `background` dari CSS Module menang; `px-12` dan `bg-brand` diabaikan. `text-white` tetap berlaku karena tidak bentrok. |
-| Kelas dinamis `bg-${warna}-600` | Latar merah tidak ada, baik di `npm run dev` maupun `build` + `preview`; versi `Record` merah. |
+| Kelas dinamis `bg-${warna}-600`                   | Latar merah tidak ada, baik di `npm run dev` maupun `build` + `preview`; versi `Record` merah.                                        |
 
 **Penyebab perang CSS:** semua utilitas Tailwind ada di dalam cascade layer, sedangkan CSS Module tanpa layer selalu menang atas isi layer, apa pun spesifisitasnya. Karena itu komponen dimigrasikan tuntas, bukan dicampur di satu elemen.
 
@@ -1248,22 +1254,56 @@ Cache dibersihkan (`queryClient.clear()`) saat masuk, keluar, dan sesi berakhir,
 ## Minggu 22 Selasa: layout responsif mobile-first dan AppShell
 
 ### Keputusan desain
+
 - **`AppShell`** (`src/components/layout/AppShell.tsx`) membungkus semua halaman yang butuh login lewat `LayoutAplikasi` di dalam `RutePrivat`. Halaman login tidak memakainya.
 - **Mobile-first:** kelas tanpa awalan untuk ponsel, `md:` menambah perubahan untuk layar 768 px ke atas. Menu terlipat di bawah 768 px dan terbentang di atasnya.
 - **Aksesibilitas:** tautan lompat ke konten, tombol menu dengan teks `sr-only` dan `aria-expanded`, ikon `aria-hidden`, `nav` berlabel, menu menutup sendiri setelah tautan dipilih, `min-h-dvh`.
 - **Menu berupa data** (`MENU_PESERTA`, `MENU_MENTOR`); menu mentor hanya tampil untuk mentor, server tetap menegakkan.
 
 ### Dua aturan layout
+
 1. Konten selalu di kontainer `mx-auto w-full max-w-5xl px-4`, supaya lebarnya sama di semua halaman.
 2. Tulis untuk ponsel dulu: kelas tanpa awalan adalah tampilan ponsel, dan `md:` hanya menambah perubahan untuk layar lebar.
 
 ### Pengujian
 
-| Uji | Hasil |
-|---|---|
-| Lebar 360, 768, 1280 px | Menu terlipat di bawah 768 px (☰ membuka/menutup, menutup sendiri setelah tautan dipilih), terbentang sebaris mulai 768 px tanpa ☰. |
-| Urutan Tab 360 px | Tautan lompat, ☰, (menu terbuka: Jurnal, Profil, Keluar), konten. Enter pada tautan lompat: alamat jadi `/jurnal#konten`, Tab berikutnya ke "+ Tulis jurnal baru". |
-| Urutan Tab 1280 px | Jurnal, Profil, Keluar, konten. ☰ tidak ikut tertab. |
-| Huruf 200 persen | `/jurnal`, `/jurnal/baru`, `/profil`: tidak ada teks terpotong atau tertumpuk, tidak ada scroll ke samping. |
+| Uji                     | Hasil                                                                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lebar 360, 768, 1280 px | Menu terlipat di bawah 768 px (☰ membuka/menutup, menutup sendiri setelah tautan dipilih), terbentang sebaris mulai 768 px tanpa ☰.                               |
+| Urutan Tab 360 px       | Tautan lompat, ☰, (menu terbuka: Jurnal, Profil, Keluar), konten. Enter pada tautan lompat: alamat jadi `/jurnal#konten`, Tab berikutnya ke "+ Tulis jurnal baru". |
+| Urutan Tab 1280 px      | Jurnal, Profil, Keluar, konten. ☰ tidak ikut tertab.                                                                                                               |
+| Huruf 200 persen        | `/jurnal`, `/jurnal/baru`, `/profil`: tidak ada teks terpotong atau tertumpuk, tidak ada scroll ke samping.                                                         |
 
 Catatan: Tab dimulai dari titik yang terakhir diklik, bukan dari paling atas halaman. Untuk menguji tautan lompat, klik teks biasa di header lalu tekan Shift+Tab (atau muat ulang dan langsung Tab tanpa klik).
+
+## Minggu 22 Rabu: filter dan urutan di URL
+
+### Keputusan desain
+
+- **URL adalah sumber kebenaran** untuk halaman, urutan, status, dan rentang tanggal di `/mentor/jurnal`. Refresh, tombol Back, dan tautan yang dibagikan menghasilkan tampilan yang sama.
+- **Semua parameter divalidasi whitelist** di `src/lib/paramJurnal.ts` (fungsi murni). Nilai buruk jatuh ke bawaan, bukan error. Tanggal dicek dengan round-trip, jadi `2026-02-31` ditolak.
+- **Nama parameter API hanya di `keFilterApi`.** Tipe `FilterMentor` diturunkan dari dokumen OpenAPI, jadi nama atau nilai yang salah ditolak kompiler. Dokumen memakai `ASC`/`DESC`, maka `arah=desc` di URL dipetakan ke `order=DESC`.
+- **Status memakai `belum` dan `sudah`** (enum di backend), bukan contoh `pending/approved/revisi` di materi.
+- **Ganti filter atau urutan menghapus `halaman`.** Kolom tanggal memakai `replace: true` agar riwayat Back tidak penuh; status dan urutan memakai push.
+- **Tabel semantik:** `caption` (sr-only), `th scope="col"`, `aria-sort`, tombol di dalam `th`. Review dilakukan di halaman detail (klik kegiatan).
+
+### Serangan URL (hasil uji)
+
+| URL                                  | Hasil                                 |
+| ------------------------------------ | ------------------------------------- |
+| `?urut=password&arah=sideways`       | Bawaan (`createdAt`, `desc`)          |
+| `?halaman=-5` / `abc` / `2.5`        | Halaman 1                             |
+| `?dari=2026-02-31` / `bukan-tanggal` | Diabaikan, tanpa filter tanggal       |
+| `?status=admin`                      | Diabaikan, semua status               |
+| `?status=belum&status=sudah`         | Hanya nilai pertama (`belum`) terbaca |
+
+### Uji perilaku
+
+| Uji                             | Hasil                                                          |
+| ------------------------------- | -------------------------------------------------------------- |
+| Ganti status di halaman 3       | Kembali ke halaman 1, `halaman` hilang dari URL                |
+| Klik kepala kolom               | Panah dan `urut`/`arah` di URL berubah, halaman reset          |
+| Back                            | Kembali selangkah demi selangkah                               |
+| Ubah tanggal berulang lalu Back | Langsung ke tampilan sebelum memilih tanggal (`replace: true`) |
+| Dari 20 Des, sampai 1 Des       | Pesan "Tanggal awal setelah tanggal akhir", hasil kosong       |
+| Salin URL ke tab baru           | Tampilan dan data sama persis                                  |

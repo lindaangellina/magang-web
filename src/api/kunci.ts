@@ -1,11 +1,14 @@
 // src/api/kunci.ts: SATU tempat untuk semua queryKey (hindari mengetik kunci berulang di banyak file)
-import type { FilterStatus } from "../types/jurnal";
+import type { paths } from "./schema";
 
-// Semua yang memengaruhi hasil daftar mentor: halaman DAN filter status
-export interface FilterMentor {
-  halaman: number;
-  status: FilterStatus;
-}
+// Parameter GET /jurnal menurut dokumen OpenAPI (tipe DIHASILKAN, tidak ditulis tangan)
+type QueryDaftarJurnal = NonNullable<paths["/jurnal"]["get"]["parameters"]["query"]>;
+
+// Semua yang memengaruhi hasil daftar mentor: halaman, urutan, filter status, dan rentang tanggal.
+// Diberi nama seperti parameter API, dan SELURUH objeknya masuk ke queryKey.
+export type FilterMentor = Pick<QueryDaftarJurnal, "sortBy" | "order" | "statusReview" | "from" | "to"> & {
+  page: number;
+};
 
 export const kunciJurnal = {
   semua: ["jurnal"] as const,

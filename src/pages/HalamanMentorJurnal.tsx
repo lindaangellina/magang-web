@@ -1,63 +1,58 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router";
-import { adalahKode, keApiError } from "../api/errors";
+import { Link, useSearchParams } from "react-router";
+import { adalahKode } from "../api/errors";
 import { pesanUntukPengguna, teksKodeLaporan } from "../api/pesan";
-import appStyles from "../App.module.css";
-import DaftarJurnal from "../components/jurnal/DaftarJurnal";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
-import formStyles from "../components/ui/Form.module.css";
-import { jurnalMentorOptions, useJurnalMentor, useReviewJurnal } from "../hooks/jurnal";
-import type { FilterStatus, ReviewJurnal } from "../types/jurnal";
-import { bacaFilterStatus, bacaHalaman } from "../utils/parameterUrl";
-import { keBodyReview, pesanErrorReview } from "../utils/review";
+import KepalaUrut from "../components/jurnal/KepalaUrut";
+import StatusBadge from "../components/jurnal/StatusBadge";
+import { jurnalMentorOptions, useJurnalMentor } from "../hooks/jurnal";
+import { bacaParamJurnal, keFilterApi, ubahParam, type Perubahan, type SortJurnal } from "../lib/paramJurnal";
+import { cn } from "../utils/cn";
+import { formatTanggal } from "../utils/format";
 
-const PILIHAN_FILTER: readonly { nilai: FilterStatus; teks: string }[] = [
-  { nilai: "semua", teks: "Semua" },
-  { nilai: "belum", teks: "Belum direview" },
-  { nilai: "sudah", teks: "Sudah direview" },
-];
+const KOLOM_URUT: Record<SortJurnal, string> = { createdAt: "Tanggal", statusReview: "Status" };
+
+const GAYA_ISIAN =
+  "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand";
 
 // Hanya mentor (dijaga RuteRole). Tetap menangani FORBIDDEN dari server: penjaga di frontend bisa dilewati, server tidak.
 export default function HalamanMentorJurnal() {
-  // Halaman dan filter hidup di URL (?halaman=2&status=belum) dan SELALU divalidasi: URL adalah input dari luar.
+  // Halaman, urutan, filter, dan rentang tanggal hidup di URL, dan SELALU divalidasi: URL adalah input dari luar.
   const [params, setParams] = useSearchParams();
-  const halaman = bacaHalaman(params.get("halaman"));
-  const status = bacaFilterStatus(params.get("status"));
-  // Halaman DAN filter masuk ke queryKey: semua yang memengaruhi hasil harus ada di kunci
-  const query = useJurnalMentor({ halaman, status });
+  const p = useMemo(() => bacaParamJurnal(params), [params]);
+  // Satu-satunya pemetaan ke nama parameter API; seluruh objeknya masuk ke queryKey
+  const filter = useMemo(() => keFilterApi(p), [p]);
+  const query = useJurnalMentor(filter);
   const queryClient = useQueryClient();
 
-  // Prefetch halaman berikutnya (dengan filter yang sama), dilewati selagi yang tampil masih data lama
+  // Prefetch halaman berikutnya (filter dan urutan yang sama), dilewati selagi yang tampil masih data lama
   const adaBerikutnya = query.data?.meta.hasNext === true && !query.isPlaceholderData;
   useEffect(() => {
     if (adaBerikutnya) {
-      void queryClient.prefetchQuery(jurnalMentorOptions({ halaman: halaman + 1, status }));
+      void queryClient.prefetchQuery(jurnalMentorOptions({ ...filter, page: filter.page + 1 }));
     }
-  }, [adaBerikutnya, halaman, status, queryClient]);
+  }, [adaBerikutnya, filter, queryClient]);
 
-  const review = useReviewJurnal(); // mutation: invalidasi daftar mentor dan detail ada di hook, bukan di sini
-
-  // Nilai bawaan (halaman 1, semua) tidak ditulis ke URL supaya alamatnya tetap bersih
-  function aturUrl(halamanBaru: number, statusBaru: FilterStatus) {
-    const baru: Record<string, string> = {};
-    if (statusBaru !== "semua") baru.status = statusBaru;
-    if (halamanBaru > 1) baru.halaman = String(halamanBaru);
-    setParams(baru);
+  // setParams dengan FUNGSI memakai nilai URL terbaru (bukan yang tertangkap saat render)
+  function ubah(perubahan: Perubahan, opsi: { resetHalaman?: boolean; replace?: boolean } = {}) {
+    setParams((lama) => ubahParam(lama, perubahan, { resetHalaman: opsi.resetHalaman }), { replace: opsi.replace });
   }
 
-  // Dipanggil kartu saat mentor menyimpan review. Mengembalikan null bila berhasil, atau pesan untuk kolom catatan.
-  // mutateAsync: butuh await dan try/catch untuk memetakan 422 ke kolom catatan.
-  async function simpanReview(id: number, hasil: ReviewJurnal): Promise<string | null> {
-    try {
-      await review.mutateAsync({ id, ...keBodyReview(hasil) });
-      // Tidak ada invalidateQueries di sini lagi (Minggu 21 Selasa): sudah di onSuccess useReviewJurnal.
-      return null;
-    } catch (err) {
-      return pesanErrorReview(keApiError(err));
-    }
+  function keHalaman(nomor: number) {
+    ubah({ halaman: nomor > 1 ? String(nomor) : undefined }); // halaman 1 = bawaan, tidak ditulis ke URL
   }
+
+  function urutKe(kolom: SortJurnal) {
+    // Klik kolom yang sedang aktif membalik arah; kolom lain mulai dari terbaru
+    const arahBaru = p.urut === kolom ? (p.arah === "asc" ? "desc" : "asc") : "desc";
+    ubah({ urut: kolom, arah: arahBaru }, { resetHalaman: true });
+  }
+
+  const adaFilter = p.status !== undefined || p.dari !== undefined || p.sampai !== undefined;
+  // Format YYYY-MM-DD bisa dibandingkan sebagai teks
+  const rentangTerbalik = p.dari !== undefined && p.sampai !== undefined && p.dari > p.sampai;
 
   function isi() {
     switch (query.status) {
@@ -92,16 +87,14 @@ export default function HalamanMentorJurnal() {
                 <p>
                   Halaman {meta.page} tidak ada. Hasilnya hanya sampai halaman {meta.totalPages}.
                 </p>
-                <Button ukuran="sm" onClick={() => aturUrl(1, status)}>
+                <Button ukuran="sm" onClick={() => keHalaman(1)}>
                   Ke halaman 1
                 </Button>
               </Alert>
             );
           }
           return (
-            <Alert tipe="info">
-              {status === "semua" ? "Belum ada jurnal dari peserta." : "Tidak ada jurnal dengan status ini."}
-            </Alert>
+            <Alert tipe="info">{adaFilter ? "Tidak ada jurnal yang cocok dengan filter ini." : "Belum ada jurnal dari peserta."}</Alert>
           );
         }
 
@@ -109,28 +102,59 @@ export default function HalamanMentorJurnal() {
           <>
             {query.fetchStatus === "paused" && <p role="status">Menunggu koneksi...</p>}
             {query.isFetching && <p role="status">Memperbarui...</p>}
-            {/* isPlaceholderData: yang tampil masih data filter atau halaman sebelumnya, jadi dipudarkan */}
-            <div aria-busy={query.isPlaceholderData} style={{ opacity: query.isPlaceholderData ? 0.6 : 1 }}>
-              <DaftarJurnal jurnal={daftar} denganTautan onReview={simpanReview} />
+            {/* isPlaceholderData: yang tampil masih data urutan, filter, atau halaman sebelumnya, jadi dipudarkan */}
+            <div
+              aria-busy={query.isPlaceholderData}
+              className={cn("overflow-x-auto rounded-md border border-slate-200 bg-white", query.isPlaceholderData && "opacity-60")}
+            >
+              <table className="w-full min-w-lg text-sm">
+                <caption className="sr-only">
+                  Daftar jurnal peserta, diurutkan menurut {KOLOM_URUT[p.urut]} {p.arah === "asc" ? "naik" : "turun"}
+                </caption>
+                <thead className="border-b border-slate-200 bg-slate-50">
+                  <tr>
+                    <KepalaUrut label="Tanggal" aktif={p.urut === "createdAt"} arah={p.arah} onUrut={() => urutKe("createdAt")} />
+                    <KepalaUrut label="Status" aktif={p.urut === "statusReview"} arah={p.arah} onUrut={() => urutKe("statusReview")} />
+                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                      Kegiatan
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {daftar.map((j) => (
+                    // key = id data (bukan indeks)
+                    <tr key={j.id} className="border-b border-slate-100 last:border-b-0">
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        <time dateTime={j.createdAt}>{formatTanggal(j.createdAt)}</time>
+                      </td>
+                      <td className="px-3 py-2">
+                        <StatusBadge status={j.statusReview} />
+                      </td>
+                      <td className="px-3 py-2">
+                        <Link to={`/jurnal/${j.id}`}>{j.kegiatan}</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <nav aria-label="Halaman">
+            <nav aria-label="Halaman" className="flex items-center gap-2">
               <Button
                 ukuran="sm"
                 variant="secondary"
                 disabled={!meta.hasPrev || query.isPlaceholderData}
-                onClick={() => aturUrl(halaman - 1, status)}
+                onClick={() => keHalaman(p.halaman - 1)}
               >
                 Sebelumnya
               </Button>
               <span>
-                {" "}
-                Halaman {meta.page} dari {meta.totalPages}{" "}
+                Halaman {meta.page} dari {meta.totalPages}
               </span>
               <Button
                 ukuran="sm"
                 variant="secondary"
                 disabled={!meta.hasNext || query.isPlaceholderData}
-                onClick={() => aturUrl(halaman + 1, status)}
+                onClick={() => keHalaman(p.halaman + 1)}
               >
                 Berikutnya
               </Button>
@@ -142,31 +166,66 @@ export default function HalamanMentorJurnal() {
   }
 
   return (
-    <section aria-labelledby="judul-mentor">
-      <h2 id="judul-mentor" className={appStyles.judulDaftar}>
+    <section aria-labelledby="judul-mentor" className="grid gap-3">
+      <h2 id="judul-mentor" className="text-xl font-bold">
         Panel Mentor: Jurnal Semua Peserta
       </h2>
 
-      <div className={appStyles.kontrol}>
-        <div className={formStyles.kolom}>
-          <label className={formStyles.label} htmlFor="filter-status">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="grid gap-1">
+          <label className="text-sm font-semibold" htmlFor="filter-status">
             Filter status review
           </label>
           <select
             id="filter-status"
-            className={formStyles.kontrol}
-            value={status}
+            className={GAYA_ISIAN}
+            value={p.status ?? ""}
             // Ganti filter selalu kembali ke halaman 1: halaman lama bisa tidak ada pada hasil yang baru
-            onChange={(e) => aturUrl(1, bacaFilterStatus(e.target.value))}
+            onChange={(e) => ubah({ status: e.target.value }, { resetHalaman: true })}
           >
-            {PILIHAN_FILTER.map((p) => (
-              <option key={p.nilai} value={p.nilai}>
-                {p.teks}
-              </option>
-            ))}
+            <option value="">Semua</option>
+            <option value="belum">Belum direview</option>
+            <option value="sudah">Sudah direview</option>
           </select>
         </div>
+        <div className="grid gap-1">
+          <label className="text-sm font-semibold" htmlFor="filter-dari">
+            Dari tanggal
+          </label>
+          {/* replace: true, supaya mengubah tanggal tidak menambah entri riwayat untuk tiap perubahan kecil */}
+          <input
+            id="filter-dari"
+            type="date"
+            className={GAYA_ISIAN}
+            value={p.dari ?? ""}
+            onChange={(e) => ubah({ dari: e.target.value }, { resetHalaman: true, replace: true })}
+          />
+        </div>
+        <div className="grid gap-1">
+          <label className="text-sm font-semibold" htmlFor="filter-sampai">
+            Sampai tanggal
+          </label>
+          <input
+            id="filter-sampai"
+            type="date"
+            className={GAYA_ISIAN}
+            value={p.sampai ?? ""}
+            onChange={(e) => ubah({ sampai: e.target.value }, { resetHalaman: true, replace: true })}
+          />
+        </div>
+        {adaFilter && (
+          <Button
+            variant="secondary"
+            ukuran="sm"
+            onClick={() => ubah({ status: undefined, dari: undefined, sampai: undefined }, { resetHalaman: true })}
+          >
+            Atur ulang filter
+          </Button>
+        )}
       </div>
+
+      {rentangTerbalik && <Alert tipe="info">Tanggal awal setelah tanggal akhir, jadi hasilnya pasti kosong.</Alert>}
+      <p className="text-sm text-slate-500">Klik kegiatan untuk membuka detail dan me-review jurnal.</p>
 
       {isi()}
     </section>
