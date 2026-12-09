@@ -1244,3 +1244,26 @@ Cache dibersihkan (`queryClient.clear()`) saat masuk, keluar, dan sesi berakhir,
 **Penyebab perang CSS:** semua utilitas Tailwind ada di dalam cascade layer, sedangkan CSS Module tanpa layer selalu menang atas isi layer, apa pun spesifisitasnya. Karena itu komponen dimigrasikan tuntas, bukan dicampur di satu elemen.
 
 **Penyebab kelas dinamis:** Tailwind memindai kode sebagai teks dan hanya membuat CSS untuk nama kelas yang tertulis utuh; `bg-${warna}-600` tidak pernah utuh, jadi CSS-nya tidak dibuat dan tidak ada error.
+
+## Minggu 22 Selasa: layout responsif mobile-first dan AppShell
+
+### Keputusan desain
+- **`AppShell`** (`src/components/layout/AppShell.tsx`) membungkus semua halaman yang butuh login lewat `LayoutAplikasi` di dalam `RutePrivat`. Halaman login tidak memakainya.
+- **Mobile-first:** kelas tanpa awalan untuk ponsel, `md:` menambah perubahan untuk layar 768 px ke atas. Menu terlipat di bawah 768 px dan terbentang di atasnya.
+- **Aksesibilitas:** tautan lompat ke konten, tombol menu dengan teks `sr-only` dan `aria-expanded`, ikon `aria-hidden`, `nav` berlabel, menu menutup sendiri setelah tautan dipilih, `min-h-dvh`.
+- **Menu berupa data** (`MENU_PESERTA`, `MENU_MENTOR`); menu mentor hanya tampil untuk mentor, server tetap menegakkan.
+
+### Dua aturan layout
+1. Konten selalu di kontainer `mx-auto w-full max-w-5xl px-4`, supaya lebarnya sama di semua halaman.
+2. Tulis untuk ponsel dulu: kelas tanpa awalan adalah tampilan ponsel, dan `md:` hanya menambah perubahan untuk layar lebar.
+
+### Pengujian
+
+| Uji | Hasil |
+|---|---|
+| Lebar 360, 768, 1280 px | Menu terlipat di bawah 768 px (☰ membuka/menutup, menutup sendiri setelah tautan dipilih), terbentang sebaris mulai 768 px tanpa ☰. |
+| Urutan Tab 360 px | Tautan lompat, ☰, (menu terbuka: Jurnal, Profil, Keluar), konten. Enter pada tautan lompat: alamat jadi `/jurnal#konten`, Tab berikutnya ke "+ Tulis jurnal baru". |
+| Urutan Tab 1280 px | Jurnal, Profil, Keluar, konten. ☰ tidak ikut tertab. |
+| Huruf 200 persen | `/jurnal`, `/jurnal/baru`, `/profil`: tidak ada teks terpotong atau tertumpuk, tidak ada scroll ke samping. |
+
+Catatan: Tab dimulai dari titik yang terakhir diklik, bukan dari paling atas halaman. Untuk menguji tautan lompat, klik teks biasa di header lalu tekan Shift+Tab (atau muat ulang dan langsung Tab tanpa klik).

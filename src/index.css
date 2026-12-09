@@ -52,7 +52,3 @@ body {
   color: var(--warna-teks);
   background: var(--warna-latar);
 }
-
-a {
-  color: var(--warna-utama);
-}
