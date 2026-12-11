@@ -1,18 +1,16 @@
 import { useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { adalahKode } from "../api/errors";
 import { pesanUntukPengguna, teksKodeLaporan } from "../api/pesan";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
-import KepalaUrut from "../components/jurnal/KepalaUrut";
-import StatusBadge from "../components/jurnal/StatusBadge";
+import DaftarJurnalMentor from "../components/jurnal/DaftarJurnalMentor";
+import KeadaanKosong from "../components/ui/KeadaanKosong";
 import { jurnalMentorOptions, useJurnalMentor } from "../hooks/jurnal";
-import { bacaParamJurnal, keFilterApi, ubahParam, type Perubahan, type SortJurnal } from "../lib/paramJurnal";
+import { bacaParamJurnal, keFilterApi, STATUS_REVIEW, ubahParam, type Perubahan, type SortJurnal } from "../lib/paramJurnal";
+import { GAYA_STATUS } from "../lib/statusReview";
 import { cn } from "../utils/cn";
-import { formatTanggal } from "../utils/format";
-
-const KOLOM_URUT: Record<SortJurnal, string> = { createdAt: "Tanggal", statusReview: "Status" };
 
 const GAYA_ISIAN =
   "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand";
@@ -50,6 +48,10 @@ export default function HalamanMentorJurnal() {
     ubah({ urut: kolom, arah: arahBaru }, { resetHalaman: true });
   }
 
+  function hapusFilter() {
+    ubah({ status: undefined, dari: undefined, sampai: undefined }, { resetHalaman: true });
+  }
+
   const adaFilter = p.status !== undefined || p.dari !== undefined || p.sampai !== undefined;
   // Format YYYY-MM-DD bisa dibandingkan sebagai teks
   const rentangTerbalik = p.dari !== undefined && p.sampai !== undefined && p.dari > p.sampai;
@@ -57,7 +59,20 @@ export default function HalamanMentorJurnal() {
   function isi() {
     switch (query.status) {
       case "pending":
-        return <p role="status">{query.fetchStatus === "paused" ? "Menunggu koneksi..." : "Memuat jurnal peserta..."}</p>;
+        // Kerangka tampil selagi memuat. Kerangka aria-hidden, jadi pembaca layar diberi tahu lewat teks sr-only ini.
+        // Offline (paused): permintaan menunggu koneksi, bukan error, dan pesannya terlihat oleh semua orang.
+        return (
+          <>
+            {query.fetchStatus === "paused" ? (
+              <p role="status">Menunggu koneksi...</p>
+            ) : (
+              <p role="status" className="sr-only">
+                Memuat jurnal peserta...
+              </p>
+            )}
+            <DaftarJurnalMentor jurnal={null} urut={p.urut} arah={p.arah} onUrut={urutKe} />
+          </>
+        );
 
       case "error": {
         const { error } = query;
@@ -93,8 +108,21 @@ export default function HalamanMentorJurnal() {
               </Alert>
             );
           }
+          // Dua keadaan kosong yang berbeda: karena filter (ada jalan keluar) atau memang belum ada data
+          if (adaFilter) {
+            return (
+              <KeadaanKosong judul="Tidak ada jurnal yang cocok">
+                <p>Coba ubah rentang tanggal atau status review.</p>
+                <Button ukuran="sm" onClick={hapusFilter}>
+                  Hapus filter
+                </Button>
+              </KeadaanKosong>
+            );
+          }
           return (
-            <Alert tipe="info">{adaFilter ? "Tidak ada jurnal yang cocok dengan filter ini." : "Belum ada jurnal dari peserta."}</Alert>
+            <KeadaanKosong judul="Belum ada jurnal">
+              <p>Belum ada peserta yang menulis jurnal.</p>
+            </KeadaanKosong>
           );
         }
 
@@ -103,40 +131,8 @@ export default function HalamanMentorJurnal() {
             {query.fetchStatus === "paused" && <p role="status">Menunggu koneksi...</p>}
             {query.isFetching && <p role="status">Memperbarui...</p>}
             {/* isPlaceholderData: yang tampil masih data urutan, filter, atau halaman sebelumnya, jadi dipudarkan */}
-            <div
-              aria-busy={query.isPlaceholderData}
-              className={cn("overflow-x-auto rounded-md border border-slate-200 bg-white", query.isPlaceholderData && "opacity-60")}
-            >
-              <table className="w-full min-w-lg text-sm">
-                <caption className="sr-only">
-                  Daftar jurnal peserta, diurutkan menurut {KOLOM_URUT[p.urut]} {p.arah === "asc" ? "naik" : "turun"}
-                </caption>
-                <thead className="border-b border-slate-200 bg-slate-50">
-                  <tr>
-                    <KepalaUrut label="Tanggal" aktif={p.urut === "createdAt"} arah={p.arah} onUrut={() => urutKe("createdAt")} />
-                    <KepalaUrut label="Status" aktif={p.urut === "statusReview"} arah={p.arah} onUrut={() => urutKe("statusReview")} />
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
-                      Kegiatan
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {daftar.map((j) => (
-                    // key = id data (bukan indeks)
-                    <tr key={j.id} className="border-b border-slate-100 last:border-b-0">
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        <time dateTime={j.createdAt}>{formatTanggal(j.createdAt)}</time>
-                      </td>
-                      <td className="px-3 py-2">
-                        <StatusBadge status={j.statusReview} />
-                      </td>
-                      <td className="px-3 py-2">
-                        <Link to={`/jurnal/${j.id}`}>{j.kegiatan}</Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div aria-busy={query.isPlaceholderData} className={cn(query.isPlaceholderData && "opacity-60")}>
+              <DaftarJurnalMentor jurnal={daftar} urut={p.urut} arah={p.arah} onUrut={urutKe} />
             </div>
             <nav aria-label="Halaman" className="flex items-center gap-2">
               <Button
@@ -184,8 +180,11 @@ export default function HalamanMentorJurnal() {
             onChange={(e) => ubah({ status: e.target.value }, { resetHalaman: true })}
           >
             <option value="">Semua</option>
-            <option value="belum">Belum direview</option>
-            <option value="sudah">Sudah direview</option>
+            {STATUS_REVIEW.map((status) => (
+              <option key={status} value={status}>
+                {GAYA_STATUS[status].teks}
+              </option>
+            ))}
           </select>
         </div>
         <div className="grid gap-1">
@@ -214,11 +213,7 @@ export default function HalamanMentorJurnal() {
           />
         </div>
         {adaFilter && (
-          <Button
-            variant="secondary"
-            ukuran="sm"
-            onClick={() => ubah({ status: undefined, dari: undefined, sampai: undefined }, { resetHalaman: true })}
-          >
+          <Button variant="secondary" ukuran="sm" onClick={hapusFilter}>
             Atur ulang filter
           </Button>
         )}

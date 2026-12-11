@@ -7,7 +7,7 @@ import { formatTanggal } from "../../utils/format";
 import Button from "../ui/Button";
 import DetailLampiran from "./DetailLampiran";
 import PanelReview from "./PanelReview";
-import StatusBadge from "./StatusBadge";
+import LencanaStatus from "./LencanaStatus";
 import styles from "./JurnalCard.module.css";
 
 interface JurnalCardProps {
@@ -51,7 +51,7 @@ export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onRevi
         <time className={styles.tanggal} dateTime={jurnal.createdAt}>
           {formatTanggal(jurnal.createdAt)}
         </time>
-        <StatusBadge status={jurnal.statusReview} />
+        <LencanaStatus status={jurnal.statusReview} />
       </div>
       <h3 className={styles.kegiatan}>
         {denganTautan ? <Link to={`/jurnal/${jurnal.id}`}>{jurnal.kegiatan}</Link> : jurnal.kegiatan}

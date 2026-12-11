@@ -1307,3 +1307,23 @@ Catatan: Tab dimulai dari titik yang terakhir diklik, bukan dari paling atas hal
 | Ubah tanggal berulang lalu Back | Langsung ke tampilan sebelum memilih tanggal (`replace: true`) |
 | Dari 20 Des, sampai 1 Des       | Pesan "Tanggal awal setelah tanggal akhir", hasil kosong       |
 | Salin URL ke tab baru           | Tampilan dan data sama persis                                  |
+
+## Minggu 22 Kamis: Keadaan Memuat, Kosong, Gagal, dan Kartu di Ponsel
+
+**Empat keadaan** (halaman mentor dan Jurnal Saya), semuanya sudah diuji:
+
+| Keadaan | Tampilan | Pembaca layar |
+|---|---|---|
+| Memuat | Kerangka baris/kartu berdenyut (`motion-reduce` mematikan animasi) | Kerangka `aria-hidden`; teks `sr-only` "Memuat jurnal..." di `role="status"` |
+| Gagal | Alert merah + tombol "Coba lagi" (diuji dengan blokir request) | Alert |
+| Kosong karena filter | "Tidak ada jurnal yang cocok" + tombol "Hapus filter" (diuji dengan `dari=2030-01-01`) | Teks biasa |
+| Kosong total | "Belum ada jurnal" + tautan "Tulis jurnal pertamamu" (diuji dengan akun baru) | Terbaca benar di Narrator |
+
+**Keputusan desain**
+- Panel mentor: tabel di `md` ke atas, kartu di bawahnya (`hidden md:block` dan `md:hidden`), jadi hanya satu tampilan yang ada di pohon aksesibilitas. Jurnal Saya sudah berupa daftar kartu.
+- Status memakai teks lewat `LencanaStatus` dan satu `Record` (`GAYA_STATUS`). Status backend `belum`/`sudah`, bukan `pending/approved/revisi` seperti di materi.
+- Batasan: di ponsel tidak ada kontrol urutan (urutan tetap bisa lewat URL).
+
+**Soal 5 (menambah status "revisi" ke `STATUS_REVIEW`)**: TypeScript menolak di dua tempat, keduanya di `paramJurnal.ts`: `satisfies` (baris daftar) dan `bacaParamJurnal` (tipe `ParamJurnal.status`). Status baru harus ada dulu di dokumen OpenAPI, baru frontend mengikuti.
+
+**Pembaca layar:** Narrator dicoba di halaman akun kosong dan terbaca benar. Panel mentor belum didengarkan; hanya diperiksa lewat struktur kode (tabel dan kartu saling menyembunyikan).

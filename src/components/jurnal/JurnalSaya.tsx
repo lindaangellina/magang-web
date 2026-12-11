@@ -7,6 +7,8 @@ import { pesanUntukPengguna, teksKodeLaporan } from "../../api/pesan";
 import { jurnalSayaOptions, useJurnalSaya } from "../../hooks/jurnal";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
+import KartuSkeleton from "../ui/KartuSkeleton";
+import KeadaanKosong from "../ui/KeadaanKosong";
 import DaftarJurnal from "./DaftarJurnal";
 import LencanaJumlahJurnal from "./LencanaJumlahJurnal";
 import styles from "../../App.module.css";
@@ -39,8 +41,22 @@ export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: J
     // status: "pending" | "error" | "success" (discriminated union, sama seperti StatusPermintaan di Minggu 19)
     switch (query.status) {
       case "pending":
-        // fetchStatus "paused": sedang offline, permintaan menunggu koneksi (bukan error)
-        return <p role="status">{query.fetchStatus === "paused" ? "Menunggu koneksi..." : "Memuat jurnal..."}</p>;
+        // fetchStatus "paused": sedang offline, permintaan menunggu koneksi (bukan error), dan pesannya terlihat semua orang.
+        // Memuat biasa: kerangka kartu (aria-hidden) ditemani pengumuman sr-only untuk pembaca layar.
+        return (
+          <>
+            {query.fetchStatus === "paused" ? (
+              <p role="status">Menunggu koneksi...</p>
+            ) : (
+              <p role="status" className="sr-only">
+                Memuat jurnal...
+              </p>
+            )}
+            <ul className="grid gap-3">
+              <KartuSkeleton jumlah={5} />
+            </ul>
+          </>
+        );
 
       case "error": {
         const kodeLaporan = teksKodeLaporan(query.error); // query.error sudah bertipe ApiError (lihat react-query.d.ts)
@@ -80,9 +96,10 @@ export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: J
             );
           }
           return (
-            <p>
-              Belum ada jurnal. <Link to="/jurnal/baru">Tulis jurnal pertamamu!</Link>
-            </p>
+            <KeadaanKosong judul="Belum ada jurnal">
+              <p>Mulai dengan menulis jurnal pertamamu.</p>
+              <Link to="/jurnal/baru">Tulis jurnal pertamamu</Link>
+            </KeadaanKosong>
           );
         }
 
