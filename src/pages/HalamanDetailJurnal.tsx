@@ -9,6 +9,7 @@ import Button from "../components/ui/Button";
 import { useJurnal } from "../hooks/jurnal";
 import { bacaBilanganPositif, MAKS_ID } from "../utils/parameterUrl";
 import Halaman404 from "./Halaman404";
+import JudulHalaman from "../components/layout/JudulHalaman";
 
 export default function HalamanDetailJurnal() {
   const { id } = useParams<{ id: string }>(); // selalu string atau undefined
@@ -51,6 +52,7 @@ export default function HalamanDetailJurnal() {
 
   return (
     <section aria-label="Detail jurnal">
+      <JudulHalaman judul="Detail Jurnal" />
       <p>
         <Link to="/jurnal">&larr; Kembali ke daftar jurnal</Link>
       </p>

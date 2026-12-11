@@ -6,6 +6,7 @@ import FormLogin from "../components/auth/FormLogin";
 import Header from "../components/layout/Header";
 import Alert from "../components/ui/Alert";
 import HalamanMemeriksaSesi from "./HalamanMemeriksaSesi";
+import JudulHalaman from "../components/layout/JudulHalaman";
 
 export default function HalamanLogin() {
   const { auth } = useAuth();
@@ -21,6 +22,7 @@ export default function HalamanLogin() {
 
   return (
     <div className={appStyles.halaman}>
+      <JudulHalaman judul="Masuk" />
       <Header judul="Jurnal Magang" namaPeserta="Silakan login" />
       <main className={appStyles.utama}>
         <section aria-labelledby="judul-login">

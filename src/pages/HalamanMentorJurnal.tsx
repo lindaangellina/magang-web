@@ -11,9 +11,10 @@ import { jurnalMentorOptions, useJurnalMentor } from "../hooks/jurnal";
 import { bacaParamJurnal, keFilterApi, STATUS_REVIEW, ubahParam, type Perubahan, type SortJurnal } from "../lib/paramJurnal";
 import { GAYA_STATUS } from "../lib/statusReview";
 import { cn } from "../utils/cn";
+import JudulHalaman from "../components/layout/JudulHalaman";
 
 const GAYA_ISIAN =
-  "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand";
+  "rounded-md border border-slate-500 bg-white px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand dark:border-slate-400 dark:bg-slate-800 dark:focus-visible:outline-blue-300";
 
 // Hanya mentor (dijaga RuteRole). Tetap menangani FORBIDDEN dari server: penjaga di frontend bisa dilewati, server tidak.
 export default function HalamanMentorJurnal() {
@@ -163,6 +164,7 @@ export default function HalamanMentorJurnal() {
 
   return (
     <section aria-labelledby="judul-mentor" className="grid gap-3">
+      <JudulHalaman judul="Panel Mentor" />
       <h2 id="judul-mentor" className="text-xl font-bold">
         Panel Mentor: Jurnal Semua Peserta
       </h2>
@@ -220,7 +222,7 @@ export default function HalamanMentorJurnal() {
       </div>
 
       {rentangTerbalik && <Alert tipe="info">Tanggal awal setelah tanggal akhir, jadi hasilnya pasti kosong.</Alert>}
-      <p className="text-sm text-slate-500">Klik kegiatan untuk membuka detail dan me-review jurnal.</p>
+      <p className="text-sm text-slate-500 dark:text-slate-400">Klik kegiatan untuk membuka detail dan me-review jurnal.</p>
 
       {isi()}
     </section>

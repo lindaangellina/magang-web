@@ -8,7 +8,8 @@ type Ukuran = "sm" | "md";
 // Record memaksa TypeScript meminta gaya untuk setiap varian baru.
 const GAYA_VARIANT: Record<Variant, string> = {
   primary: "bg-brand text-white hover:bg-brand-dark",
-  secondary: "border border-brand bg-white text-brand hover:bg-brand-50",
+  secondary:
+    "border border-brand bg-white text-brand hover:bg-brand-50 dark:border-blue-300 dark:bg-slate-800 dark:text-blue-300 dark:hover:bg-slate-700",
   danger: "bg-danger text-white hover:bg-danger-dark",
 };
 
@@ -29,7 +30,7 @@ export default function Button({ variant = "primary", ukuran = "md", className, 
       type="button" // bawaan aman: tidak otomatis men-submit form
       className={cn(
         "inline-flex cursor-pointer items-center justify-center rounded-md font-semibold",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-blue-300",
         "disabled:cursor-not-allowed disabled:opacity-50",
         GAYA_VARIANT[variant],
         GAYA_UKURAN[ukuran],

@@ -4,6 +4,7 @@ import type { Jurnal } from "../../api/types";
 import type { ReviewJurnal } from "../../types/jurnal";
 import { cn } from "../../utils/cn";
 import { formatTanggal } from "../../utils/format";
+import { urlHttpAman } from "../../utils/tautan";
 import Button from "../ui/Button";
 import DetailLampiran from "./DetailLampiran";
 import PanelReview from "./PanelReview";
@@ -33,6 +34,7 @@ export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onRevi
   const lampiran = jurnal.lampiran ?? [];
   // Data turunan (bukan state): tombol detail hanya perlu ada kalau ada yang bisa ditampilkan
   const adaDetail = Boolean(jurnal.hambatan) || lampiran.length > 0;
+  const urlCommit = jurnal.linkCommit ? urlHttpAman(jurnal.linkCommit) : null;
 
   // Panel ditutup HANYA bila server menerima; kalau ditolak, panel tetap terbuka dengan pesan di kolom catatan
   async function simpanReview(review: ReviewJurnal) {
@@ -53,9 +55,7 @@ export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onRevi
         </time>
         <LencanaStatus status={jurnal.statusReview} />
       </div>
-      <h3 className={styles.kegiatan}>
-        {denganTautan ? <Link to={`/jurnal/${jurnal.id}`}>{jurnal.kegiatan}</Link> : jurnal.kegiatan}
-      </h3>
+      <h3 className={styles.kegiatan}>{denganTautan ? <Link to={`/jurnal/${jurnal.id}`}>{jurnal.kegiatan}</Link> : jurnal.kegiatan}</h3>
 
       {!padat && (
         <>
@@ -67,13 +67,7 @@ export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onRevi
           )}
 
           {adaDetail && (
-            <Button
-              variant="secondary"
-              ukuran="sm"
-              aria-expanded={terbuka}
-              aria-controls={idDetail}
-              onClick={() => setTerbuka((t) => !t)}
-            >
+            <Button variant="secondary" ukuran="sm" aria-expanded={terbuka} aria-controls={idDetail} onClick={() => setTerbuka((t) => !t)}>
               {terbuka ? "Sembunyikan detail" : "Tampilkan detail"}
             </Button>
           )}
@@ -96,9 +90,16 @@ export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onRevi
 
           {jurnal.linkCommit && (
             <div className={styles.bawah}>
-              <a href={jurnal.linkCommit} target="_blank" rel="noreferrer">
-                Lihat commit (tab baru)
-              </a>
+              {urlCommit !== null ? (
+                <a href={urlCommit} target="_blank" rel="noreferrer">
+                  Lihat commit
+                  {/* Teks tambahan hanya untuk pembaca layar: tiap tautan commit di daftar jadi berbeda tujuannya (WCAG 2.4.4) */}
+                  <span className="sr-only"> untuk jurnal {jurnal.kegiatan}</span> (tab baru)
+                </a>
+              ) : (
+                // Bukan URL http(s) yang valid (data lama): tampilkan sebagai teks, jangan jadikan tautan rusak
+                <span>Commit: {jurnal.linkCommit}</span>
+              )}
             </div>
           )}
 
@@ -130,12 +131,7 @@ export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onRevi
                     </Button>
                   </div>
                 ) : (
-                  <Button
-                    variant="danger"
-                    ukuran="sm"
-                    aria-label={`Hapus: ${jurnal.kegiatan}`}
-                    onClick={() => setKonfirmasiHapus(true)}
-                  >
+                  <Button variant="danger" ukuran="sm" aria-label={`Hapus: ${jurnal.kegiatan}`} onClick={() => setKonfirmasiHapus(true)}>
                     Hapus
                   </Button>
                 ))}

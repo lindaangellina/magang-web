@@ -13,18 +13,18 @@
   --font-sans: system-ui, sans-serif;
 }
 
-/* Mode gelap dikendalikan kelas "dark" di elemen html (dipakai Jumat) */
+/* Mode gelap dikendalikan kelas "dark" di elemen html (dipasang skrip di index.html dan komponen PilihTema) */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Tailwind menghapus gaya bawaan tautan; kembalikan agar tampilan lama tidak rusak */
 @layer base {
   a {
-    color: var(--color-brand);
+    color: var(--warna-tautan);
     text-decoration: underline;
   }
 }
 
-/* Variabel desain (design token): dipakai di seluruh aplikasi.
+/* Variabel desain (design token): dipakai di seluruh aplikasi, termasuk CSS Modules.
    Ubah satu nilai di sini, semua yang memakainya ikut berubah. */
 :root {
   --warna-utama: #2563eb;
@@ -37,13 +37,36 @@
   /* tambahan untuk komponen */
   --warna-permukaan: #ffffff;
   --warna-garis: #d1d5db;
+  --warna-garis-isian: #6b7280; /* batas kolom isian: kontras 4,8:1 terhadap latar */
   --warna-netral: #6b7280;
+  --warna-tautan: #2563eb;
   --warna-utama-muda: #dbeafe;
   --warna-sukses-muda: #dcfce7;
   --warna-bahaya-muda: #fee2e2;
   --warna-netral-muda: #e5e7eb;
 
   color-scheme: light;
+}
+
+/* Versi gelap dari token yang sama. Kontras setiap pasangan teks dan latar sudah dihitung (README). */
+:root.dark {
+  --warna-utama: #93c5fd;
+  --warna-bahaya: #fca5a5;
+  --warna-sukses: #86efac;
+  --warna-teks: #f1f5f9;
+  --warna-latar: #0f172a;
+
+  --warna-permukaan: #1e293b;
+  --warna-garis: #475569;
+  --warna-garis-isian: #94a3b8;
+  --warna-netral: #94a3b8;
+  --warna-tautan: #93c5fd;
+  --warna-utama-muda: #172554;
+  --warna-sukses-muda: #052e16;
+  --warna-bahaya-muda: #450a0a;
+  --warna-netral-muda: #334155;
+
+  color-scheme: dark; /* kolom isian, kalender tanggal, dan scrollbar bawaan browser ikut gelap */
 }
 
 body {

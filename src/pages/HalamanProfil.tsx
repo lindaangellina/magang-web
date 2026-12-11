@@ -6,6 +6,7 @@ import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import { useProfilSaya } from "../hooks/profil";
 import styles from "./HalamanProfil.module.css";
+import JudulHalaman from "../components/layout/JudulHalaman";
 
 const NAMA_PERAN: Record<Peserta["role"], string> = { peserta: "Peserta", mentor: "Mentor" };
 const NAMA_STATUS: Record<Peserta["status"], string> = { aktif: "Aktif", berhenti: "Berhenti", lulus: "Lulus" };
@@ -60,6 +61,7 @@ export default function HalamanProfil() {
 
   return (
     <section aria-labelledby="judul-profil">
+      <JudulHalaman judul="Profil" />
       <h2 id="judul-profil" className={appStyles.judulDaftar}>
         Profil
       </h2>

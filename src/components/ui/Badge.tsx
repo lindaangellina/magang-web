@@ -4,10 +4,10 @@ import { cn } from "../../utils/cn";
 type Variasi = "netral" | "info" | "sukses" | "bahaya";
 
 const GAYA_VARIASI: Record<Variasi, string> = {
-  netral: "bg-slate-100 text-slate-800",
-  info: "bg-brand-50 text-brand",
-  sukses: "bg-success-50 text-success-dark",
-  bahaya: "bg-danger-50 text-danger-dark",
+  netral: "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-100",
+  info: "bg-brand-50 text-brand dark:bg-blue-950 dark:text-blue-200",
+  sukses: "bg-success-50 text-success-dark dark:bg-green-950 dark:text-green-200",
+  bahaya: "bg-danger-50 text-danger-dark dark:bg-red-950 dark:text-red-200",
 };
 
 interface BadgeProps {

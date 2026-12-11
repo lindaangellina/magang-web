@@ -6,6 +6,6 @@
 import type { StatusReview } from "../api/types";
 
 export const GAYA_STATUS: Record<StatusReview, { kelas: string; teks: string }> = {
-  belum: { kelas: "bg-amber-100 text-amber-900", teks: "Belum direview" },
-  sudah: { kelas: "bg-green-100 text-green-900", teks: "Sudah direview" },
+  belum: { kelas: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200", teks: "Belum direview" },
+  sudah: { kelas: "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200", teks: "Sudah direview" },
 };

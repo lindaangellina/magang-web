@@ -16,7 +16,7 @@ export default function KepalaUrut({ label, aktif, arah, onUrut }: KepalaUrutPro
       <button
         type="button"
         onClick={onUrut}
-        className="inline-flex cursor-pointer items-center gap-1 font-semibold hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
+        className="inline-flex cursor-pointer items-center gap-1 font-semibold hover:text-brand focus-visible:outline-2 focus-visible:outline-brand dark:hover:text-blue-300 dark:focus-visible:outline-blue-300"
       >
         {label}
         <span aria-hidden="true">{aktif ? (arah === "asc" ? "▲" : "▼") : "↕"}</span>

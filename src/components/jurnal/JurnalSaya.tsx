@@ -112,25 +112,14 @@ export default function JurnalSaya({ halaman, onUbahHalaman, onSesiBerakhir }: J
             <div aria-busy={query.isPlaceholderData} style={{ opacity: query.isPlaceholderData ? 0.6 : 1 }}>
               <DaftarJurnal jurnal={daftar} denganTautan />
             </div>
-            <nav aria-label="Halaman">
-              <Button
-                ukuran="sm"
-                variant="secondary"
-                disabled={!meta.hasPrev || query.isPlaceholderData}
-                onClick={() => onUbahHalaman(halaman - 1)}
-              >
+            <nav aria-label="Halaman" className="mt-3 flex flex-wrap items-center gap-2">
+              <Button ukuran="sm" variant="secondary" disabled={!meta.hasPrev || query.isPlaceholderData} onClick={() => onUbahHalaman(halaman - 1)}>
                 Sebelumnya
               </Button>
               <span>
-                {" "}
-                Halaman {meta.page} dari {meta.totalPages}{" "}
+                Halaman {meta.page} dari {meta.totalPages}
               </span>
-              <Button
-                ukuran="sm"
-                variant="secondary"
-                disabled={!meta.hasNext || query.isPlaceholderData}
-                onClick={() => onUbahHalaman(halaman + 1)}
-              >
+              <Button ukuran="sm" variant="secondary" disabled={!meta.hasNext || query.isPlaceholderData} onClick={() => onUbahHalaman(halaman + 1)}>
                 Berikutnya
               </Button>
             </nav>

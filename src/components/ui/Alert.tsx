@@ -4,9 +4,9 @@ import { cn } from "../../utils/cn";
 type Tipe = "info" | "sukses" | "bahaya";
 
 const GAYA_TIPE: Record<Tipe, string> = {
-  info: "border-brand bg-brand-50",
-  sukses: "border-success bg-success-50",
-  bahaya: "border-danger bg-danger-50",
+  info: "border-brand bg-brand-50 dark:border-blue-400 dark:bg-blue-950",
+  sukses: "border-success bg-success-50 dark:border-green-500 dark:bg-green-950",
+  bahaya: "border-danger bg-danger-50 dark:border-red-400 dark:bg-red-950",
 };
 
 interface AlertProps {
