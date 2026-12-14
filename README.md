@@ -1327,3 +1327,19 @@ Catatan: Tab dimulai dari titik yang terakhir diklik, bukan dari paling atas hal
 **Soal 5 (menambah status "revisi" ke `STATUS_REVIEW`)**: TypeScript menolak di dua tempat, keduanya di `paramJurnal.ts`: `satisfies` (baris daftar) dan `bacaParamJurnal` (tipe `ParamJurnal.status`). Status baru harus ada dulu di dokumen OpenAPI, baru frontend mengikuti.
 
 **Pembaca layar:** Narrator dicoba di halaman akun kosong dan terbaca benar. Panel mentor belum didengarkan; hanya diperiksa lewat struktur kode (tabel dan kartu saling menyembunyikan).
+
+## Minggu 23 Senin: Vitest dan tes fungsi murni
+
+Menjalankan tes: `npm run test` (mode watch) atau `npm run test:run` (sekali jalan, dipakai CI nanti). Konfigurasi ada di `vite.config.ts` (blok `test`, lingkungan jsdom) dan `src/test/setup.ts` (membersihkan DOM dan localStorage antar tes, serta menyetub `matchMedia`).
+
+`src/lib/paramJurnal.test.ts` menjaga perilaku `bacaParamJurnal`, `ubahParam`, dan `keFilterApi`: nilai bawaan, whitelist, tanggal tidak nyata, parameter ganda, batas halaman, dan pemetaan nama parameter API. Nilai tes mengikuti backend (status `belum`/`sudah`, order `ASC`/`DESC`), bukan contoh di materi.
+
+Uji perusakan kode (tiap perusakan dikembalikan setelah dicoba):
+
+| Perusakan | Tes yang merah |
+|---|---|
+| Regex halaman di `parameterUrl.ts` dilonggarkan jadi `/^\d+$/` | `halaman=0` dan `halaman=007` |
+| `ASC` dan `DESC` ditukar di `keFilterApi` | dua tes `keFilterApi` |
+| Cek tanggal nyata (round-trip) di `tanggalValid` dibuang | `2026-02-31`, `2026-02-29`, dan tes `sampai` |
+
+Temuan: dengan tes dari materi saja, perusakan "`sampai` membaca parameter `dari`" dan "batas atas halaman diubah" lolos tanpa ketahuan. Dua tes tambahan (tes `sampai` dan kasus batas `1000000`/`1000001`) menutup celah itu.
