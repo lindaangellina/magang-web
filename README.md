@@ -1312,14 +1312,15 @@ Catatan: Tab dimulai dari titik yang terakhir diklik, bukan dari paling atas hal
 
 **Empat keadaan** (halaman mentor dan Jurnal Saya), semuanya sudah diuji:
 
-| Keadaan | Tampilan | Pembaca layar |
-|---|---|---|
-| Memuat | Kerangka baris/kartu berdenyut (`motion-reduce` mematikan animasi) | Kerangka `aria-hidden`; teks `sr-only` "Memuat jurnal..." di `role="status"` |
-| Gagal | Alert merah + tombol "Coba lagi" (diuji dengan blokir request) | Alert |
-| Kosong karena filter | "Tidak ada jurnal yang cocok" + tombol "Hapus filter" (diuji dengan `dari=2030-01-01`) | Teks biasa |
-| Kosong total | "Belum ada jurnal" + tautan "Tulis jurnal pertamamu" (diuji dengan akun baru) | Terbaca benar di Narrator |
+| Keadaan              | Tampilan                                                                               | Pembaca layar                                                                |
+| -------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Memuat               | Kerangka baris/kartu berdenyut (`motion-reduce` mematikan animasi)                     | Kerangka `aria-hidden`; teks `sr-only` "Memuat jurnal..." di `role="status"` |
+| Gagal                | Alert merah + tombol "Coba lagi" (diuji dengan blokir request)                         | Alert                                                                        |
+| Kosong karena filter | "Tidak ada jurnal yang cocok" + tombol "Hapus filter" (diuji dengan `dari=2030-01-01`) | Teks biasa                                                                   |
+| Kosong total         | "Belum ada jurnal" + tautan "Tulis jurnal pertamamu" (diuji dengan akun baru)          | Terbaca benar di Narrator                                                    |
 
 **Keputusan desain**
+
 - Panel mentor: tabel di `md` ke atas, kartu di bawahnya (`hidden md:block` dan `md:hidden`), jadi hanya satu tampilan yang ada di pohon aksesibilitas. Jurnal Saya sudah berupa daftar kartu.
 - Status memakai teks lewat `LencanaStatus` dan satu `Record` (`GAYA_STATUS`). Status backend `belum`/`sudah`, bukan `pending/approved/revisi` seperti di materi.
 - Batasan: di ponsel tidak ada kontrol urutan (urutan tetap bisa lewat URL).
@@ -1336,10 +1337,21 @@ Menjalankan tes: `npm run test` (mode watch) atau `npm run test:run` (sekali jal
 
 Uji perusakan kode (tiap perusakan dikembalikan setelah dicoba):
 
-| Perusakan | Tes yang merah |
-|---|---|
-| Regex halaman di `parameterUrl.ts` dilonggarkan jadi `/^\d+$/` | `halaman=0` dan `halaman=007` |
-| `ASC` dan `DESC` ditukar di `keFilterApi` | dua tes `keFilterApi` |
-| Cek tanggal nyata (round-trip) di `tanggalValid` dibuang | `2026-02-31`, `2026-02-29`, dan tes `sampai` |
+| Perusakan                                                      | Tes yang merah                               |
+| -------------------------------------------------------------- | -------------------------------------------- |
+| Regex halaman di `parameterUrl.ts` dilonggarkan jadi `/^\d+$/` | `halaman=0` dan `halaman=007`                |
+| `ASC` dan `DESC` ditukar di `keFilterApi`                      | dua tes `keFilterApi`                        |
+| Cek tanggal nyata (round-trip) di `tanggalValid` dibuang       | `2026-02-31`, `2026-02-29`, dan tes `sampai` |
 
 Temuan: dengan tes dari materi saja, perusakan "`sampai` membaca parameter `dari`" dan "batas atas halaman diubah" lolos tanpa ketahuan. Dua tes tambahan (tes `sampai` dan kasus batas `1000000`/`1000001`) menutup celah itu.
+
+## Minggu 23 Selasa: tes komponen lewat perilaku pengguna
+
+Tes komponen ada di samping komponennya (`*.test.tsx`): Button, KepalaUrut, LencanaStatus, PilihTema, dan AppShell. Elemen dicari lewat peran, label, atau teks (`getByRole`, `getByText`), bukan `getByTestId`, dan interaksi memakai `userEvent.setup()` dengan `await`. Di AppShell, `useAuth` diganti versi palsu lewat `vi.mock` dan `vi.hoisted`.
+
+jsdom tidak memuat CSS Tailwind dan tidak mengenal media query, jadi `hidden` dan `md:hidden` tidak berpengaruh di tes. Karena itu tes AppShell memeriksa `aria-expanded` dan nama tombol, sedangkan tata letak responsif tetap dicek lewat DevTools dan audit aksesibilitas.
+
+| Percobaan                                               | Hasil                                                                                                                |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Teks `sr-only` tombol hamburger dihapus                 | 2 tes AppShell merah (tombol tidak lagi bernama "Buka menu"), tanpa tes khusus aksesibilitas                         |
+| Tombol ikon tanpa nama: `getByTestId` lawan `getByRole` | `getByTestId` lolos, `getByRole` merah sampai tombol diberi nama (`sr-only`); perbaikannya juga memperbaiki aplikasi |
