@@ -55,7 +55,7 @@ export default function JurnalCard({ jurnal, variasi = "normal", onHapus, onRevi
         </time>
         <LencanaStatus status={jurnal.statusReview} />
       </div>
-      <h3 className={styles.kegiatan}>{denganTautan ? <Link to={`/jurnal/${jurnal.id}`}>{jurnal.kegiatan}</Link> : jurnal.kegiatan}</h3>
+      <h3 className={cn(styles.kegiatan, "[overflow-wrap:anywhere]")}>{denganTautan ? <Link to={`/jurnal/${jurnal.id}`}>{jurnal.kegiatan}</Link> : jurnal.kegiatan}</h3>
 
       {!padat && (
         <>
