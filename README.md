@@ -1355,3 +1355,17 @@ jsdom tidak memuat CSS Tailwind dan tidak mengenal media query, jadi `hidden` da
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Teks `sr-only` tombol hamburger dihapus                 | 2 tes AppShell merah (tombol tidak lagi bernama "Buka menu"), tanpa tes khusus aksesibilitas                         |
 | Tombol ikon tanpa nama: `getByTestId` lawan `getByRole` | `getByTestId` lolos, `getByRole` merah sampai tombol diberi nama (`sr-only`); perbaikannya juga memperbaiki aplikasi |
+
+## Minggu 23 Rabu: API palsu dengan MSW
+
+Tes halaman tidak memanggil backend: MSW mencegat `fetch` di tingkat jaringan (`src/test/handlers.ts`, `server.ts`), jadi `client.ts`, TanStack Query, dan pemetaan `ApiError` ikut teruji. `setup.ts` memulai server dengan `onUnhandledRequest: "error"` dan mereset handler setelah tiap tes. Setiap tes memakai `QueryClient` baru dengan `retry: false` lewat `renderDenganProvider`. Halaman mentor dan Jurnal Saya diuji pada empat keadaan, plus tes pemetaan parameter URL ke parameter API dan tes parameter berbahaya. Tabel dan kartu sama-sama ada di DOM (jsdom tidak memuat CSS), jadi pencarian dipersempit dengan `within(tabel)` setelah data tampil.
+
+| Latihan               | Hasil                                                                                                                                                                                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Alamat dasar       | "Invalid URL" tidak muncul: `client.ts` memakai `window.location.origin`, dan `fetch("/api/v1/jurnal")` langsung pun selesai dengan status 200 karena dicegat MSW.                                                                                          |
+| 3. Hapus handler      | 4 dari 9 tes halaman mentor merah; MSW mencatat `[MSW] Error: intercepted a request without a matching request handler: GET /api/v1/jurnal?page=1&...` dan permintaan ditolak, tidak diteruskan ke jaringan.                                                |
+| 5. Judul 200 karakter | Tanpa spasi, teks melebarkan halaman (kartu `/jurnal` dan kartu mentor di 360 px), dan di tabel 1280 px kolom Status terjepit. Diperbaiki dengan `[overflow-wrap:anywhere]` pada judul kartu dan tautan kegiatan; setelah itu teks terlipat di dalam kotak. |
+
+Satu temuan: tes pertama saya merah karena mengambil elemen tabel saat masih berupa kerangka (skeleton); begitu data tiba, halaman membuat tabel baru. Solusinya `tungguTabelBerisi`: tunggu teks data muncul dulu, baru ambil tabelnya.
+
+Catatan versi: proyek ini memakai MSW v3, di mana opsi `onUnhandledRequest` bernama `onUnhandledFrame` (`server.listen({ onUnhandledFrame: "error" })`). Dengan nama lama opsinya diabaikan diam-diam (Vitest tidak memeriksa tipe) dan strategi bawaan `warn` meneruskan permintaan tanpa handler ke jaringan; `npm run build` (tsc) yang menangkap kesalahannya.
