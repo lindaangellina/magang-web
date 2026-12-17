@@ -1369,3 +1369,7 @@ Tes halaman tidak memanggil backend: MSW mencegat `fetch` di tingkat jaringan (`
 Satu temuan: tes pertama saya merah karena mengambil elemen tabel saat masih berupa kerangka (skeleton); begitu data tiba, halaman membuat tabel baru. Solusinya `tungguTabelBerisi`: tunggu teks data muncul dulu, baru ambil tabelnya.
 
 Catatan versi: proyek ini memakai MSW v3, di mana opsi `onUnhandledRequest` bernama `onUnhandledFrame` (`server.listen({ onUnhandledFrame: "error" })`). Dengan nama lama opsinya diabaikan diam-diam (Vitest tidak memeriksa tipe) dan strategi bawaan `warn` meneruskan permintaan tanpa handler ke jaringan; `npm run build` (tsc) yang menangkap kesalahannya.
+
+## Minggu 23 Kamis: Tes login, rute privat, dan refresh token
+
+Alur autentikasi diuji lewat perilaku: form login (422 per kolom, 401, sukses, validasi klien tanpa permintaan), `RutePrivat` (belum masuk, sudah masuk, memeriksa, galat), `RuteRole` serta akses `/mentor/jurnal` lewat URL langsung, dan refresh token (berhasil, gagal, serentak hanya satu kali refresh). Semua memakai MSW, tanpa backend sungguhan. Jalankan dengan `npm run test:run`.

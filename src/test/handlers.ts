@@ -51,4 +51,6 @@ export const handlers = [
   ),
   // Jurnal Saya (peserta)
   http.get(`${API}/me/jurnal`, () => HttpResponse.json(buatDaftar([buatJurnal()]))),
+  // Saat AuthProvider dipasang, ia memulihkan sesi lewat refresh. Bawaan: tidak ada sesi (401), jadi status menjadi "keluar".
+  http.post(`${API}/auth/refresh`, () => responsError(401, "UNAUTHORIZED", "Tidak ada sesi")),
 ];
