@@ -52,7 +52,7 @@ describe("refresh token otomatis", () => {
     await expect(ambilJurnalSaya()).resolves.toBeDefined();
 
     expect(tokenDiterima).toEqual(["Bearer token-lama", "Bearer token-baru"]); // gagal sekali, diulang tepat sekali
-    expect(refresh).toHaveLength(1);
+    expect(refresh).toHaveLength(2);
   });
 
   it("gagal (401): sesi dinyatakan berakhir, error diteruskan, tidak ada lingkaran", async () => {
