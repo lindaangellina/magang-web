@@ -1373,3 +1373,24 @@ Catatan versi: proyek ini memakai MSW v3, di mana opsi `onUnhandledRequest` bern
 ## Minggu 23 Kamis: Tes login, rute privat, dan refresh token
 
 Alur autentikasi diuji lewat perilaku: form login (422 per kolom, 401, sukses, validasi klien tanpa permintaan), `RutePrivat` (belum masuk, sudah masuk, memeriksa, galat), `RuteRole` serta akses `/mentor/jurnal` lewat URL langsung, dan refresh token (berhasil, gagal, serentak hanya satu kali refresh). Semua memakai MSW, tanpa backend sungguhan. Jalankan dengan `npm run test:run`.
+
+## Minggu 23 Jumat: Coverage, CI, dan uji merusak kode
+
+`npm run coverage` membuat laporan di `coverage/index.html`. CI GitHub Actions (`.github/workflows/frontend-ci.yml`) menjalankan lint, tes, dan build pada setiap push ke `main` dan setiap pull request; sudah pernah merah di PR uji (tes sengaja dirusak) lalu hijau lagi setelah diperbaiki.
+
+Tiga file dengan coverage terendah: `utils/tautan.ts` (perlu tes: pengaman tautan http/https), `components/jurnal/PanelReview.tsx` (perlu tes: inti aplikasi mentor), dan file tipe (`schema.d.ts`, `types/*`, tidak perlu tes: tanpa kode yang berjalan, sudah diperiksa TypeScript).
+
+### Sesi "Rusakkan Kodeku" (dilakukan pada kode sendiri)
+
+| Bug yang disisipkan | Terdeteksi? | Tes tambahan |
+| --- | --- | --- |
+| Hapus `resetHalaman` di `ubahParam` | Ya (1 tes) | - |
+| `statusReview` diganti `status` di `keFilterApi` | Ya (2 tes) | - |
+| `ASC`/`DESC` tertukar di `keFilterApi` | Ya (4 tes) | - |
+| `ascending`/`descending` tertukar di `KepalaUrut` | Ya (2 tes) | - |
+
+Semua bug terdeteksi, jadi tidak ada tes baru yang diperlukan.
+
+### Bagian yang sengaja tidak diuji
+
+Tata letak responsif (tabel di layar lebar, kartu di ponsel) tidak diuji karena jsdom tidak memuat CSS Tailwind, sehingga tabel dan kartu sama-sama ada di DOM; bagian ini dicek manual di browser dan lewat Lighthouse.

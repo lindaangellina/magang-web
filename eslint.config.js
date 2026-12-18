@@ -7,7 +7,7 @@ import pluginQuery from "@tanstack/eslint-plugin-query"; // BARU
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
-  globalIgnores(["dist"]),
+  globalIgnores(["dist", "coverage"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [
