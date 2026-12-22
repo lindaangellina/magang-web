@@ -1382,15 +1382,23 @@ Tiga file dengan coverage terendah: `utils/tautan.ts` (perlu tes: pengaman tauta
 
 ### Sesi "Rusakkan Kodeku" (dilakukan pada kode sendiri)
 
-| Bug yang disisipkan | Terdeteksi? | Tes tambahan |
-| --- | --- | --- |
-| Hapus `resetHalaman` di `ubahParam` | Ya (1 tes) | - |
-| `statusReview` diganti `status` di `keFilterApi` | Ya (2 tes) | - |
-| `ASC`/`DESC` tertukar di `keFilterApi` | Ya (4 tes) | - |
-| `ascending`/`descending` tertukar di `KepalaUrut` | Ya (2 tes) | - |
+| Bug yang disisipkan                               | Terdeteksi? | Tes tambahan |
+| ------------------------------------------------- | ----------- | ------------ |
+| Hapus `resetHalaman` di `ubahParam`               | Ya (1 tes)  | -            |
+| `statusReview` diganti `status` di `keFilterApi`  | Ya (2 tes)  | -            |
+| `ASC`/`DESC` tertukar di `keFilterApi`            | Ya (4 tes)  | -            |
+| `ascending`/`descending` tertukar di `KepalaUrut` | Ya (2 tes)  | -            |
 
 Semua bug terdeteksi, jadi tidak ada tes baru yang diperlukan.
 
 ### Bagian yang sengaja tidak diuji
 
 Tata letak responsif (tabel di layar lebar, kartu di ponsel) tidak diuji karena jsdom tidak memuat CSS Tailwind, sehingga tabel dan kartu sama-sama ada di DOM; bagian ini dicek manual di browser dan lewat Lighthouse.
+
+## Docker (Minggu 24)
+
+Image multi-stage: build Vite di `node:22-alpine`, disajikan oleh `nginx:stable-alpine` (102 MB).
+`nginx.conf`: `/api/` diteruskan ke layanan `api`, `/assets/` di-cache 1 tahun, `try_files` mengembalikan `index.html` agar rute React bisa dibuka langsung.
+
+docker build -t jurnal-web .
+docker run --rm --add-host api:127.0.0.1 -p 8080:80 jurnal-web
